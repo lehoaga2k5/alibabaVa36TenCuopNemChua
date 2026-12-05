@@ -1,4 +1,4 @@
-# 🌿 Nem Chua 36 — Website Bán Đặc Sản Thanh Hóa & Quản Trị Cửa Hàng
+#  Nem Chua 36 — Website Bán Đặc Sản Thanh Hóa & Quản Trị Cửa Hàng
 
 > Dự án môn Phát triển ứng dụng — Thiết kế chuẩn hóa cho **2 thành viên làm việc song song (Admin & User)** và tối ưu cho AI hỗ trợ lập trình trên máy cá nhân.
 
@@ -8,7 +8,7 @@
 
 ---
 
-## 🚀 Chạy Dự Án Trong 3 Lệnh (Trên Máy Cá Nhân)
+## Chạy Dự Án Trong 3 Lệnh (Trên Máy Cá Nhân)
 
 Yêu cầu duy nhất: Máy đã cài **Node.js (v20+)** và **Git**. **Không cần** cài Docker, MySQL hay PostgreSQL.
 
@@ -37,7 +37,7 @@ Mở trình duyệt tại:
 
 ---
 
-## 🤝 Phân Chia Công Việc Cho 2 Thành Viên (Không Đụng Code Nhau)
+## 🤝 phan chhia cong viec
 
 Cấu trúc mã nguồn được tách thành **2 khu vực độc lập hoàn toàn** cùng dùng chung tầng CSDL (`src/db/`):
 
@@ -57,7 +57,7 @@ src/
 └── lib/                     # ⚙️ DÙNG CHUNG: Auth JWT Cookie, Format VNĐ/Ngày, Hằng số trạng thái
 ```
 
-### Quy ước làm việc với Git để không bao giờ bị Conflict:
+### Quy uoc lam viec:
 1. **Người làm Admin:** Tạo nhánh `git checkout -b feat/admin`, chỉ tạo/sửa file trong `src/app/admin/**`, `src/components/admin/**`, `src/actions/admin/**`.
 2. **Người làm User:** Tạo nhánh `git checkout -b feat/user`, chỉ tạo/sửa file trong `src/app/(user)/**`, `src/components/user/**`, `src/actions/user/**`.
 3. File CSDL `data/nemchua36.db` đã được đưa vào `.gitignore` nên dữ liệu test trên máy ai nằm yên ở máy người đó.
@@ -65,7 +65,7 @@ src/
 
 ---
 
-## 🤖 Mẹo Giao Việc Cho AI Code Cực Nhanh
+## Giao Viec AI
 
 Mỗi file trang trong `src/app/(user)/...` và `src/app/admin/...` đều đã được gắn sẵn **Node ID Figma chuẩn** ở đầu file.
 - Khi làm phần **Admin**, bạn chỉ cần nhắn AI:
