@@ -1,0 +1,40 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: var(--font-be-vietnam-pro), ui-sans-serif, system-ui, sans-serif;
+
+  /* Figma Brand & Semantic Tokens (Collection 1) */
+  --color-primary: #1A5221;
+  --color-primary-hover: #174626;
+  --color-primary-focus: #368A4C;
+  --color-primary-soft: #BED5BF;
+
+  --color-secondary: #6D4C2E;
+  --color-secondary-soft: #E2BA79;
+  --color-cream: #FAF6F0;
+
+  --color-success: #0EA300;
+  --color-success-soft: #CFEDCC;
+
+  --color-warning: #FBD102;
+  --color-warning-soft: #FEF6CC;
+
+  --color-info: #668CFF;
+  --color-info-soft: #E0E8FF;
+
+  --color-danger: #FF3333;
+  --color-danger-dark: #A50302;
+  --color-danger-soft: #FFD6D6;
+
+  --color-ink: #272727;
+  --color-ink-secondary: #393939;
+  --color-muted: #8C8C8C;
+  --color-line: #D9D9D9;
+  --color-surface: #F2F2F2;
+}
+
+body {
+  font-family: var(--font-sans);
+  color: #272727;
+  background-color: #FFFFFF;
+}

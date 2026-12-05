@@ -1,0 +1,39 @@
+{
+  "name": "webapp-nem-chua-36",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Website thương mại điện tử & Quản trị cửa hàng Nem Chua 36 - Đặc sản Thanh Hóa",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "db:push": "drizzle-kit push",
+    "db:seed": "tsx src/db/seed.ts",
+    "db:setup": "npm run db:push && npm run db:seed",
+    "db:reset": "node -e \"const fs=require('fs'); ['data/nemchua36.db','data/nemchua36.db-wal','data/nemchua36.db-shm'].forEach(f=>fs.existsSync(f)&&fs.unlinkSync(f));\" && npm run db:setup"
+  },
+  "dependencies": {
+    "@libsql/client": "^0.15.4",
+    "bcryptjs": "^3.0.2",
+    "clsx": "^2.1.1",
+    "drizzle-orm": "^0.41.0",
+    "jose": "^6.0.10",
+    "lucide-react": "^0.511.0",
+    "next": "^15.3.2",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "tailwind-merge": "^3.3.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.1.7",
+    "@types/bcryptjs": "^2.4.6",
+    "@types/node": "^22.15.18",
+    "@types/react": "^19.1.4",
+    "@types/react-dom": "^19.1.4",
+    "drizzle-kit": "^0.31.1",
+    "tailwindcss": "^4.1.7",
+    "tsx": "^4.19.4",
+    "typescript": "^5.8.3"
+  }
+}
