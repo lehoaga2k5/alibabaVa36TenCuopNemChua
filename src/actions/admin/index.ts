@@ -8,6 +8,7 @@
  */
 
 import { db, orders, orderStatusLogs } from '@/db';
+import { getSession } from '@/lib/auth';
 import type { OrderStatus } from '@/lib/constants';
 import { eq } from 'drizzle-orm';
 import { revalidatePath } from 'next/cache';
@@ -17,6 +18,7 @@ export async function updateOrderStatusAction(
   nextStatus: OrderStatus,
   note = ''
 ) {
+  if ((await getSession())?.role !== 'admin') throw new Error('Cần đăng nhập quản trị.');
   await db
     .update(orders)
     .set({
