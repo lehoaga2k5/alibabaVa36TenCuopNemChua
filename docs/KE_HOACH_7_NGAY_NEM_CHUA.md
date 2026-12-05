@@ -30,3 +30,7 @@ Cuối 08/12, Codex ghép thử phần đã sẵn sàng và ghi lỗi theo ngư�
 | Đúng ngưỡng | 1 chả tôm Thanh Hóa + 1 mắm tép Ba Làng Thanh Hóa | 170.000₫ | 0₫ | 170.000₫ |
 
 Đã đối chiếu giá và tạm tính trong SQLite. Phí ship và tổng COD là kết quả cần kiểm tra khi checkout hoàn thành ngày 07/12.
+
+## Kết quả phần Admin ngày 2
+
+Đã kiểm tra qua các form trên /admin/categories, /admin/products và /admin/warehouse bằng phiên đăng nhập Admin. Tạo danh mục và sản phẩm mới có tồn ban đầu bằng 0, nhập lô 17 đơn vị rồi tải lại trang kho. SQLite ghi đúng hạn dùng, tồn sản phẩm và tồn lô đều bằng 17, có đúng một giao dịch nhập. Gửi lại cùng mã lô bị từ chối và tồn vẫn bằng 17. Đã dọn các bản ghi thử và chạy npm run typecheck thành công. Luồng User ngày 2 do thành viên B phụ trách.
