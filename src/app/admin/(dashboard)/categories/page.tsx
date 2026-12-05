@@ -1,26 +1,39 @@
-/**
- * 🛠️ THÀNH VIÊN A — QUẢN LÝ DANH MỤC SẢN PHẨM
- * Figma Nodes: 681:5683 (Danh sách), 607:4438 (Thêm), 688:6073 (Chi tiết)
- */
-import { AdminModulePlaceholder } from '@/components/admin/module-placeholder';
+import { createCategory } from '@/actions/admin/catalog';
+import { CatalogForm } from '@/components/admin/catalog-form';
+import { db, categories } from '@/db';
 
-export default function AdminCategoriesPage() {
+
+export default async function Page() {
+  const rows = await db.select().from(categories).orderBy(categories.code);
   return (
-    <AdminModulePlaceholder
-      title="Quản lý Danh mục"
-      route="/admin/categories"
-      figmaNodes={[
-        {
-          label: 'Danh sách DM (681:5683)',
-          url: 'https://www.figma.com/design/8q9jQcZr26RhTxDGpKMb1D/ptud?node-id=681-5683',
-        },
-        {
-          label: 'Chi tiết DM (688:6073)',
-          url: 'https://www.figma.com/design/8q9jQcZr26RhTxDGpKMb1D/ptud?node-id=688-6073',
-        },
-      ]}
-      summary="CRUD danh mục sản phẩm (DM001 Ăn liền, DM002 Chế biến, DM003 Đặc sản quà biếu...) và xem các sản phẩm thuộc danh mục."
-      dbTables={['categories', 'products']}
-    />
+    <section className="space-y-6">
+      <h1 className="text-3xl font-bold">Danh mục sản phẩm</h1>
+      <CatalogForm action={createCategory} title="Tạo danh mục">
+        <label className="grid gap-1 text-sm font-medium">Mã danh mục
+          <input className="rounded-lg border border-line p-2" name="code" type="text" required />
+        </label>
+        <label className="grid gap-1 text-sm font-medium">Tên danh mục
+          <input className="rounded-lg border border-line p-2" name="name" type="text" required />
+        </label>
+        <label className="grid gap-1 text-sm font-medium">Đường dẫn (slug)
+          <input className="rounded-lg border border-line p-2" name="slug" type="text" required />
+        </label>
+      </CatalogForm>
+      <div className="overflow-x-auto rounded-xl border border-line bg-white">
+        <table className="w-full text-left text-sm">
+          <caption className="sr-only">Danh mục sản phẩm</caption>
+          <thead className="bg-surface"><tr>
+            {["Mã","Tên danh mục","Đường dẫn"].map(title => <th className="p-3" key={title}>{title}</th>)}
+          </tr></thead>
+          <tbody>{rows.map(row => (
+            <tr key={row.id} className="border-t border-line">
+              <td className="p-3">{row.code}</td>
+              <td className="p-3">{row.name}</td>
+              <td className="p-3">{row.slug}</td>
+            </tr>
+          ))}</tbody>
+        </table>
+      </div>
+    </section>
   );
 }
