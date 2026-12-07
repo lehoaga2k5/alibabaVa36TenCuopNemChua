@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { eq, sql } from "drizzle-orm";
+import { and, eq, gte, sql } from "drizzle-orm";
 import {
   db,
   categories,
@@ -319,5 +319,105 @@ export async function receiveBatch(
       error,
       "Mã lô hàng đã tồn tại trong hệ thống. Giao dịch đã được hoàn tác."
     );
+  }
+}
+
+export async function adjustBatchStock(
+  _previous: string,
+  form: FormData
+): Promise<string> {
+  try {
+    await assertAdminSession();
+
+    const batchId = readPositiveSafeInt(form, "batchId", "Lô hàng");
+    const mode = readRequiredString(form, "mode", "Loại điều chỉnh", 20);
+    const quantity = readPositiveSafeInt(form, "quantity", "Số lượng điều chỉnh");
+    const rawNote = form.get("note");
+    const note = typeof rawNote === "string" ? rawNote.trim().slice(0, 240) : "";
+
+    if (mode !== "export" && mode !== "adjust_add" && mode !== "adjust_sub") {
+      throw new ActionValidationError("Loại giao dịch điều chỉnh không hợp lệ.");
+    }
+
+    const delta = mode === "adjust_add" ? quantity : -quantity;
+    const txType: "export" | "adjust" = mode === "export" ? "export" : "adjust";
+    const nowIso = new Date().toISOString();
+
+    const summary = await db.transaction(async (tx) => {
+      const [batch] = await tx
+        .select()
+        .from(inventoryBatches)
+        .where(eq(inventoryBatches.id, batchId))
+        .limit(1);
+
+      if (!batch) {
+        throw new ActionValidationError("Lô hàng được chọn không tồn tại.");
+      }
+
+      if (delta < 0) {
+        const deduct = Math.abs(delta);
+        const updatedBatch = await tx
+          .update(inventoryBatches)
+          .set({
+            quantityRemaining: sql`${inventoryBatches.quantityRemaining} - ${deduct}`,
+          })
+          .where(
+            and(
+              eq(inventoryBatches.id, batchId),
+              gte(inventoryBatches.quantityRemaining, deduct)
+            )
+          )
+          .returning({ quantityRemaining: inventoryBatches.quantityRemaining });
+
+        if (updatedBatch.length === 0) {
+          throw new ActionValidationError(
+            `Lô ${batch.batchCode} chỉ còn ${batch.quantityRemaining}, không thể trừ ${deduct}.`
+          );
+        }
+
+        await tx
+          .update(products)
+          .set({
+            stock: sql`MAX(${products.stock} - ${deduct}, 0)`,
+            updatedAt: nowIso,
+          })
+          .where(eq(products.id, batch.productId));
+      } else {
+        await tx
+          .update(inventoryBatches)
+          .set({
+            quantityRemaining: sql`${inventoryBatches.quantityRemaining} + ${delta}`,
+          })
+          .where(eq(inventoryBatches.id, batchId));
+
+        await tx
+          .update(products)
+          .set({
+            stock: sql`${products.stock} + ${delta}`,
+            updatedAt: nowIso,
+          })
+          .where(eq(products.id, batch.productId));
+      }
+
+      await tx.insert(inventoryTransactions).values({
+        batchId,
+        productId: batch.productId,
+        type: txType,
+        quantityChange: delta,
+        note:
+          note ||
+          (mode === "export"
+            ? `Xuất kho thủ công từ lô ${batch.batchCode}`
+            : `Điều chỉnh kiểm kê lô ${batch.batchCode}`),
+        createdAt: nowIso,
+      });
+
+      return `${batch.batchCode} (${delta > 0 ? `+${delta}` : delta})`;
+    });
+
+    revalidateCatalogAndStorefront();
+    return `Đã cập nhật tồn kho lô ${summary} thành công.`;
+  } catch (error) {
+    return formatActionError(error, "Không thể điều chỉnh tồn kho lô hàng.");
   }
 }

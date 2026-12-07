@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { createProduct } from '@/actions/admin/catalog';
 import { CatalogForm } from '@/components/admin/catalog-form';
 import { db, categories, products } from '@/db';
@@ -10,7 +11,15 @@ export default async function Page() {
     .from(products).innerJoin(categories, eq(products.categoryId, categories.id)).orderBy(products.code);
   return (
     <section className="space-y-6">
-      <h1 className="text-3xl font-bold">Sản phẩm</h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-3xl font-bold">Sản phẩm</h1>
+        <Link
+          href="/admin/categories"
+          className="rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-hover"
+        >
+          Quản lý danh mục →
+        </Link>
+      </div>
       <CatalogForm action={createProduct} title="Tạo sản phẩm">
         <label className="grid gap-1 text-sm font-medium">Mã sản phẩm
           <input className="rounded-lg border border-line p-2" name="code" type="text" required />

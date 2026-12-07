@@ -34,3 +34,10 @@ Cuối 08/12, Codex ghép thử phần đã sẵn sàng và ghi lỗi theo ngư�
 ## Kết quả phần Admin ngày 2
 
 Đã kiểm tra qua các form trên /admin/categories, /admin/products và /admin/warehouse bằng phiên đăng nhập Admin. Tạo danh mục và sản phẩm mới có tồn ban đầu bằng 0, nhập lô 17 đơn vị rồi tải lại trang kho. SQLite ghi đúng hạn dùng, tồn sản phẩm và tồn lô đều bằng 17, có đúng một giao dịch nhập. Gửi lại cùng mã lô bị từ chối và tồn vẫn bằng 17. Đã dọn các bản ghi thử và chạy npm run typecheck thành công. Luồng User ngày 2 do thành viên B phụ trách.
+
+## Kết quả phần Admin ngày 3–4 (07/12 – 08/12)
+
+Đã hoàn thiện `/admin/orders`, `/admin/orders/[code]` và nâng cấp `/admin/warehouse` với luồng xử lý đơn hàng và xuất kho FEFO nguyên tử (`src/actions/admin/orders.ts`, `src/actions/admin/catalog.ts`, `src/components/admin/order-actions.tsx`).
+
+- **Kiểm thử trình duyệt thực tế (`http://localhost:3000`):** Đăng nhập Admin (`admin@nemchua36.vn`) → mở `/admin/orders` → vào chi tiết `#NC000111` → bấm **Xác nhận đơn hàng** (`pending` → `processing`) → bấm **Giao đơn & Xuất kho (FEFO)** (`processing` → `shipping`, tự động trừ lô có hạn gần nhất `NC36-2612A` HSD `12/12/2026` trước `NC36-DAY1-B` HSD `18/12/2026`, kèm trừ `NC36-2612B` HSD `13/12/2026` và hiển thị cảnh báo lô sắp hết hạn + nhật ký xuất kho trên `/admin/warehouse`) → bấm **Xác nhận Đã giao & Đã thu COD** (`delivered` + `paid`).
+- **Kiểm tra tình huống biên SQLite:** Chống trừ kho 2 lần khi lặp lại thao tác (`claimed rows = 0`); kiểm tra thiếu hàng (`9.999` so với `431` còn hạn) rollback nguyên vẹn đơn ở `processing`. Đã khôi phục trạng thái mẫu sạch (`#NC000111` ở `pending`) và vượt qua `npm run typecheck` + `npm run build` (21/21 routes).
