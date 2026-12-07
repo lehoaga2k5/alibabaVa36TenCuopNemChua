@@ -41,3 +41,15 @@ Cuối 08/12, Codex ghép thử phần đã sẵn sàng và ghi lỗi theo ngư�
 
 - **Kiểm thử trình duyệt thực tế (`http://localhost:3000`):** Đăng nhập Admin (`admin@nemchua36.vn`) → mở `/admin/orders` → vào chi tiết `#NC000111` → bấm **Xác nhận đơn hàng** (`pending` → `processing`) → bấm **Giao đơn & Xuất kho (FEFO)** (`processing` → `shipping`, tự động trừ lô có hạn gần nhất `NC36-2612A` HSD `12/12/2026` trước `NC36-DAY1-B` HSD `18/12/2026`, kèm trừ `NC36-2612B` HSD `13/12/2026` và hiển thị cảnh báo lô sắp hết hạn + nhật ký xuất kho trên `/admin/warehouse`) → bấm **Xác nhận Đã giao & Đã thu COD** (`delivered` + `paid`).
 - **Kiểm tra tình huống biên SQLite:** Chống trừ kho 2 lần khi lặp lại thao tác (`claimed rows = 0`); kiểm tra thiếu hàng (`9.999` so với `431` còn hạn) rollback nguyên vẹn đơn ở `processing`. Đã khôi phục trạng thái mẫu sạch (`#NC000111` ở `pending`) và vượt qua `npm run typecheck` + `npm run build` (21/21 routes).
+
+## Kết quả phần Admin ngày 5–7 (09/12 – 11/12)
+
+Đã hoàn thiện toàn bộ các phân hệ Admin còn lại trên nhánh `feat/admin` (100% nằm gọn trong `src/app/admin`, `src/components/admin`, `src/actions/admin`):
+
+- **Ngày 5 (Khuyến mãi & CMS):** `/admin/promotions` đủ 3 tab (*Mã giảm giá*, *Chương trình khuyến mãi Mua X tặng Y*, *Combo ưu đãi*) và `/admin/website` quản trị 6 khối Trang chủ (`cms_home_blocks` trong `site_configs`). Kiểm thử thực tế tạo/xóa voucher `TEST50K`, chương trình `Test Mua 5 Tặng 1`, combo `CBTEST` và lưu/tải lại 6 khối CMS đều giữ nguyên cấu hình trong SQLite.
+- **Ngày 6 (CRM, Đánh giá, Chat, Báo cáo CSV, Dashboard, Cài đặt):**
+  - `/admin/customers` & `/admin/customers/[code]`: Thống kê Khách mới/Thân thiết/VIP, tìm kiếm, xem lịch sử đơn & cập nhật phân nhóm.
+  - `/admin/reviews` & `/admin/chat`: Lọc đánh giá, phản hồi khách & ghim Trang chủ; hộp thư Chat Admin đọc/trả lời phiên `demo-minhanh`.
+  - `/admin/reports` & `/admin/reports/export`: Báo cáo doanh thu & hàng hóa/khách hàng + xuất CSV UTF-8 BOM (đã kiểm tra phân quyền: chưa đăng nhập trả `401`, tài khoản khách trả `401`, Admin trả `200 text/csv`).
+  - `/admin` (Dashboard) & `/admin/settings`: Biểu đồ doanh thu, tỷ lệ khách quay lại, mã giảm giá, mục cần theo dõi và lưu cấu hình chung / COD / Freeship (`store_settings`).
+- **Ngày 7 (Rà quyền & Nghiệm thu):** Toàn bộ layout và Server Actions Admin đều kiểm tra phiên `role === 'admin'`; bổ sung nút **Đăng xuất** (`adminLogoutAction`) trên Header. Đã kiểm thử bằng trình duyệt thật (hết 10/10 hạng mục) và chạy `npm run typecheck` + `npm run build` thành công (28/28 routes). Chờ nhánh `feat/user` của thành viên B hoàn thiện để ghép tích hợp chéo cuối kỳ.
