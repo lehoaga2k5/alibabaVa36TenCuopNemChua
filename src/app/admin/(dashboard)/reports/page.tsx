@@ -7,7 +7,6 @@ import Link from 'next/link';
 import { desc, eq, inArray } from 'drizzle-orm';
 import { Download } from 'lucide-react';
 import { db, orderItems, orders, products, users } from '@/db';
-import { ORDER_STATUS_META, type OrderStatus } from '@/lib/constants';
 import { formatDateVN, formatVND } from '@/lib/format';
 
 export const dynamic = 'force-dynamic';
@@ -39,21 +38,18 @@ export default async function AdminReportsPage({
   const totalRevenue = validOrders.reduce((s, o) => s + o.totalAmount, 0);
   const avgOrder = validOrders.length > 0 ? Math.round(totalRevenue / validOrders.length) : 0;
 
-  // Nhóm doanh thu theo ngày
-  const revenueByDateMap = new Map<string, { date: string; revenue: number; count: number }>();
+  const seriesMap = new Map<string, { date: string; revenue: number; count: number }>();
   for (const o of validOrders) {
     const day = o.createdAt.slice(0, 10);
-    const cur = revenueByDateMap.get(day) ?? { date: day, revenue: 0, count: 0 };
+    const cur = seriesMap.get(day) ?? { date: day, revenue: 0, count: 0 };
     cur.revenue += o.totalAmount;
     cur.count += 1;
-    revenueByDateMap.set(day, cur);
+    seriesMap.set(day, cur);
   }
-  const dailySeries = Array.from(revenueByDateMap.values()).sort((a, b) =>
-    a.date.localeCompare(b.date)
-  );
+  const dailySeries = Array.from(seriesMap.values()).sort((a, b) => a.date.localeCompare(b.date));
   const maxDailyRevenue = Math.max(...dailySeries.map((d) => d.revenue), 1);
+  const maxDailyOrders = Math.max(...dailySeries.map((d) => d.count), 1);
 
-  // Thống kê top sản phẩm trong kỳ
   const validOrderIds = validOrders.map((o) => o.id);
   const itemStats = new Map<string, { name: string; qty: number; revenue: number }>();
   if (validOrderIds.length > 0) {
@@ -69,8 +65,9 @@ export default async function AdminReportsPage({
     }
   }
   const topItems = Array.from(itemStats.values()).sort((a, b) => b.revenue - a.revenue);
+  const top3SumQty = topItems.slice(0, 3).reduce((s, i) => s + i.qty, 0);
+  const top3SumRev = topItems.slice(0, 3).reduce((s, i) => s + i.revenue, 0);
 
-  // Tỷ lệ khách quay lại & sản phẩm sắp hết hàng
   const ordersPerCustomer = new Map<number, number>();
   for (const o of allOrders) {
     if (o.userId && o.orderStatus !== 'cancelled') {
@@ -97,222 +94,203 @@ export default async function AdminReportsPage({
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-bold text-ink">Báo cáo &amp; Thống kê</h1>
-          <p className="text-sm text-muted mt-1">
-            Tổng hợp doanh thu, đơn hàng, sản phẩm bán chạy và xuất dữ liệu CSV
-          </p>
-        </div>
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-3xl font-bold text-ink">Báo cáo &amp; Thống kê</h1>
 
-        <a
-          href={exportHref}
-          className="inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-white hover:bg-primary-hover"
-        >
-          <Download className="w-4 h-4" />
-          <span>Xuất báo cáo CSV</span>
-        </a>
-      </div>
-
-      {/* Tabs + Bộ lọc ngày */}
-      <div className="bg-white rounded-2xl border border-line p-4 flex flex-wrap items-end justify-between gap-4">
-        <div className="flex gap-2">
-          <Link
-            href={tabBase('sales')}
-            className={
-              activeTab === 'sales'
-                ? 'px-4 py-2 rounded-xl bg-primary text-white text-sm font-semibold'
-                : 'px-4 py-2 rounded-xl border border-line text-sm font-medium text-ink-secondary hover:bg-surface'
-            }
-          >
-            Báo cáo kinh doanh
-          </Link>
-          <Link
-            href={tabBase('products')}
-            className={
-              activeTab === 'products'
-                ? 'px-4 py-2 rounded-xl bg-primary text-white text-sm font-semibold'
-                : 'px-4 py-2 rounded-xl border border-line text-sm font-medium text-ink-secondary hover:bg-surface'
-            }
-          >
-            Hàng hóa &amp; Khách hàng
-          </Link>
-        </div>
-
-        <form method="GET" action="/admin/reports" className="flex flex-wrap items-end gap-2.5">
+        <form method="GET" action="/admin/reports" className="flex flex-wrap items-center gap-2">
           <input type="hidden" name="tab" value={activeTab} />
-          <label className="grid gap-1 text-xs font-semibold text-ink-secondary">
-            Từ ngày
-            <input
-              type="date"
-              name="from"
-              defaultValue={from}
-              className="rounded-xl border border-line px-3 py-1.5 text-sm font-normal"
-            />
-          </label>
-          <label className="grid gap-1 text-xs font-semibold text-ink-secondary">
-            Đến ngày
-            <input
-              type="date"
-              name="to"
-              defaultValue={to}
-              className="rounded-xl border border-line px-3 py-1.5 text-sm font-normal"
-            />
-          </label>
+          <input
+            type="date"
+            name="from"
+            defaultValue={from}
+            aria-label="Từ ngày"
+            className="rounded-full border border-line bg-white px-3.5 py-1.5 text-xs"
+          />
+          <span className="text-xs text-muted">→</span>
+          <input
+            type="date"
+            name="to"
+            defaultValue={to}
+            aria-label="Đến ngày"
+            className="rounded-full border border-line bg-white px-3.5 py-1.5 text-xs"
+          />
           <button
             type="submit"
-            className="rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-hover"
+            className="rounded-full bg-primary px-4 py-1.5 text-xs font-semibold text-white hover:bg-primary-hover"
           >
-            Áp dụng
+            Lọc kỳ
           </button>
           {(from || to) && (
             <Link
               href={`/admin/reports?tab=${activeTab}`}
-              className="rounded-xl border border-line px-3 py-2 text-sm font-medium hover:bg-surface"
+              className="rounded-full border border-line bg-white px-3 py-1.5 text-xs font-medium hover:bg-surface"
             >
-              Xóa lọc
+              Xóa
             </Link>
           )}
         </form>
       </div>
 
+      {/* Segmented Tab Bar chuẩn Figma 809:9577 */}
+      <div className="bg-white rounded-2xl border border-line/80 p-1.5 grid grid-cols-2 gap-1.5">
+        <Link
+          href={tabBase('sales')}
+          className={
+            activeTab === 'sales'
+              ? 'py-2 rounded-xl bg-primary-soft/75 text-primary text-sm font-semibold text-center'
+              : 'py-2 rounded-xl text-ink-secondary text-sm font-medium text-center hover:bg-surface'
+          }
+        >
+          Báo cáo kinh doanh
+        </Link>
+        <Link
+          href={tabBase('products')}
+          className={
+            activeTab === 'products'
+              ? 'py-2 rounded-xl bg-primary-soft/75 text-primary text-sm font-semibold text-center'
+              : 'py-2 rounded-xl text-ink-secondary text-sm font-medium text-center hover:bg-surface'
+          }
+        >
+          Hàng hóa &amp; Khách hàng
+        </Link>
+      </div>
+
       {activeTab === 'sales' ? (
-        <div className="space-y-6">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-            <div className="bg-white rounded-2xl border border-line p-5">
-              <div className="text-sm font-medium text-ink-secondary">Tổng doanh thu (hợp lệ)</div>
+        <div className="space-y-5">
+          {/* 3 Thẻ KPI */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="bg-white rounded-2xl border border-line/80 p-5">
+              <div className="text-sm font-medium text-ink-secondary">Tổng doanh thu</div>
               <div className="text-2xl font-bold text-primary mt-2">{formatVND(totalRevenue)}</div>
-              <div className="text-xs text-muted mt-1">{validOrders.length} đơn không hủy</div>
+              <div className="text-xs text-muted mt-1">{validOrders.length} đơn hợp lệ</div>
             </div>
-            <div className="bg-white rounded-2xl border border-line p-5">
-              <div className="text-sm font-medium text-ink-secondary">Tổng số đơn trong kỳ</div>
+            <div className="bg-white rounded-2xl border border-line/80 p-5">
+              <div className="text-sm font-medium text-ink-secondary">Tổng đơn hàng</div>
               <div className="text-2xl font-bold text-primary mt-2">{filteredOrders.length}</div>
               <div className="text-xs text-muted mt-1">
                 {filteredOrders.filter((o) => o.orderStatus === 'cancelled').length} đơn đã hủy
               </div>
             </div>
-            <div className="bg-white rounded-2xl border border-line p-5">
+            <div className="bg-white rounded-2xl border border-line/80 p-5">
               <div className="text-sm font-medium text-ink-secondary">Giá trị đơn trung bình</div>
               <div className="text-2xl font-bold text-primary mt-2">{formatVND(avgOrder)}</div>
               <div className="text-xs text-muted mt-1">Trung bình mỗi đơn hợp lệ</div>
             </div>
           </div>
 
-          {/* Biểu đồ doanh thu theo ngày */}
-          <div className="bg-white rounded-2xl border border-line p-6 space-y-4">
-            <h2 className="text-lg font-bold text-ink">Doanh thu theo ngày</h2>
-            {dailySeries.length === 0 ? (
-              <p className="text-sm text-muted py-6 text-center">Không có dữ liệu trong kỳ lọc.</p>
-            ) : (
-              <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-4 items-end pt-4">
-                {dailySeries.map((pt) => {
-                  const pct = Math.max(16, Math.round((pt.revenue / maxDailyRevenue) * 140));
-                  return (
-                    <div key={pt.date} className="flex flex-col items-center gap-2">
-                      <span className="text-xs font-semibold text-ink">
-                        {formatVND(pt.revenue)}
-                      </span>
-                      <div
-                        className="w-14 rounded-t-xl bg-primary transition-all"
-                        style={{ height: `${pct}px` }}
-                        title={`${formatDateVN(pt.date)}: ${pt.count} đơn`}
-                      />
-                      <div className="text-center">
-                        <div className="text-xs font-medium text-ink-secondary">
-                          {formatDateVN(pt.date)}
-                        </div>
-                        <div className="text-[11px] text-muted">{pt.count} đơn</div>
+          {/* 2 Biểu đồ cạnh nhau chuẩn Figma 809:9577 */}
+          <div className="grid lg:grid-cols-2 gap-5">
+            <div className="bg-white rounded-2xl border border-line/80 p-6 space-y-4">
+              <h2 className="text-base font-bold text-ink">Doanh thu theo thời gian</h2>
+              {dailySeries.length === 0 ? (
+                <p className="text-sm text-muted py-8 text-center">Không có dữ liệu.</p>
+              ) : (
+                <div className="flex items-end justify-around gap-3 pt-6 min-h-[190px]">
+                  {dailySeries.map((pt) => {
+                    const h = Math.max(24, Math.round((pt.revenue / maxDailyRevenue) * 130));
+                    return (
+                      <div key={pt.date} className="flex flex-col items-center gap-2">
+                        <span className="text-[11px] font-medium text-ink-secondary">
+                          {formatVND(pt.revenue)}
+                        </span>
+                        <div className="w-11 rounded-t-lg bg-primary" style={{ height: `${h}px` }} />
+                        <span className="text-xs text-muted">{formatDateVN(pt.date)}</span>
                       </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            <div className="bg-white rounded-2xl border border-line/80 p-6 space-y-4">
+              <h2 className="text-base font-bold text-ink">Đơn hàng theo thời gian</h2>
+              {dailySeries.length === 0 ? (
+                <p className="text-sm text-muted py-8 text-center">Không có dữ liệu.</p>
+              ) : (
+                <div className="flex items-end justify-around gap-3 pt-6 min-h-[190px]">
+                  {dailySeries.map((pt) => {
+                    const h = Math.max(24, Math.round((pt.count / maxDailyOrders) * 130));
+                    return (
+                      <div key={pt.date} className="flex flex-col items-center gap-2">
+                        <span className="text-[11px] font-medium text-ink-secondary">
+                          {pt.count} đơn
+                        </span>
+                        <div className="w-11 rounded-t-lg bg-primary" style={{ height: `${h}px` }} />
+                        <span className="text-xs text-muted">{formatDateVN(pt.date)}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
           </div>
 
-          {/* Bảng chi tiết đơn hàng trong báo cáo */}
-          <div className="bg-white rounded-2xl border border-line overflow-x-auto">
-            <div className="px-5 py-3.5 border-b border-line font-bold text-sm text-ink">
-              Chi tiết đơn hàng trong kỳ ({filteredOrders.length})
+          {/* Thanh Xuất báo cáo dưới đáy chuẩn Figma 809:9577 */}
+          <div className="bg-white rounded-2xl border border-line/80 p-5 flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <div className="font-bold text-base text-ink">
+                Xuất báo cáo tài chính và bán hàng
+              </div>
+              <div className="text-xs text-muted mt-0.5">
+                Tải file CSV (UTF-8) tổng hợp toàn bộ đơn hàng và doanh thu trong kỳ đã chọn
+              </div>
             </div>
-            <table className="w-full text-sm text-left">
-              <thead className="bg-surface text-ink-secondary font-semibold border-b border-line">
-                <tr>
-                  <th className="px-4 py-3">Mã đơn</th>
-                  <th className="px-4 py-3">Khách hàng</th>
-                  <th className="px-4 py-3">Ngày đặt</th>
-                  <th className="px-4 py-3 text-right">Tổng tiền</th>
-                  <th className="px-4 py-3">Trạng thái</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-line">
-                {filteredOrders.map((o) => {
-                  const meta = ORDER_STATUS_META[o.orderStatus as OrderStatus];
-                  return (
-                    <tr key={o.id}>
-                      <td className="px-4 py-3 font-semibold">#{o.orderCode}</td>
-                      <td className="px-4 py-3">{o.receiverName}</td>
-                      <td className="px-4 py-3 text-xs text-muted">{formatDateVN(o.createdAt)}</td>
-                      <td className="px-4 py-3 text-right font-semibold">
-                        {formatVND(o.totalAmount)}
-                      </td>
-                      <td className="px-4 py-3">
-                        <span
-                          className={`inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold ${meta.badgeClass}`}
-                        >
-                          {meta.label}
-                        </span>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+
+            <a
+              href={exportHref}
+              className="inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-white hover:bg-primary-hover"
+            >
+              <Download className="w-4 h-4" />
+              <span>Xuất báo cáo CSV</span>
+            </a>
           </div>
         </div>
       ) : (
-        <div className="space-y-6">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-            <div className="bg-white rounded-2xl border border-line p-5">
+        <div className="space-y-5">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="bg-white rounded-2xl border border-line/80 p-5">
               <div className="text-sm font-medium text-ink-secondary">Khách hàng thành viên</div>
               <div className="text-2xl font-bold text-primary mt-2">{allCustomers.length}</div>
               <div className="text-xs text-muted mt-1">Tài khoản đang hoạt động</div>
             </div>
-            <div className="bg-white rounded-2xl border border-line p-5">
+            <div className="bg-white rounded-2xl border border-line/80 p-5">
               <div className="text-sm font-medium text-ink-secondary">Tỷ lệ khách quay lại</div>
               <div className="text-2xl font-bold text-primary mt-2">{repeatRate}%</div>
               <div className="text-xs text-muted mt-1">{repeatCustomers} khách mua từ 2 đơn trở lên</div>
             </div>
-            <div className="bg-white rounded-2xl border border-line p-5">
-              <div className="text-sm font-medium text-ink-secondary">Sản phẩm cần nhập thêm</div>
+            <div className="bg-white rounded-2xl border border-line/80 p-5">
+              <div className="text-sm font-medium text-ink-secondary">Sản phẩm sắp hết hàng</div>
               <div className="text-2xl font-bold text-danger-dark mt-2">
                 {lowStockProducts.length} mặt hàng
               </div>
-              <div className="text-xs text-muted mt-1">Tồn kho thấp hơn hoặc bằng ngưỡng tối thiểu</div>
+              <div className="text-xs text-muted mt-1">Cần bổ sung tồn kho</div>
             </div>
           </div>
 
-          <div className="bg-white rounded-2xl border border-line overflow-x-auto">
-            <div className="px-5 py-3.5 border-b border-line font-bold text-sm text-ink">
-              Sản phẩm / Combo bán chạy theo đơn hàng
+          <div className="bg-white rounded-2xl border border-line/80 overflow-x-auto">
+            <div className="px-5 py-4 border-b border-line/70 flex items-center justify-between">
+              <span className="font-bold text-base text-ink">Sản phẩm bán chạy</span>
+              <span className="text-xs text-muted">
+                Top 3: {top3SumQty} sản phẩm · {formatVND(top3SumRev)}
+              </span>
             </div>
             <table className="w-full text-sm text-left">
-              <thead className="bg-surface text-ink-secondary font-semibold border-b border-line">
+              <thead className="bg-surface text-ink-secondary font-semibold border-b border-line/70">
                 <tr>
-                  <th className="px-4 py-3">#</th>
-                  <th className="px-4 py-3">Tên mặt hàng</th>
-                  <th className="px-4 py-3 text-right">Đã bán</th>
-                  <th className="px-4 py-3 text-right">Doanh thu</th>
+                  <th className="px-5 py-3">#</th>
+                  <th className="px-5 py-3">Tên sản phẩm / Combo</th>
+                  <th className="px-5 py-3 text-right">Đã bán</th>
+                  <th className="px-5 py-3 text-right">Doanh thu</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-line">
+              <tbody className="divide-y divide-line/70">
                 {topItems.map((it, idx) => (
                   <tr key={it.name}>
-                    <td className="px-4 py-3 font-bold text-primary">{idx + 1}</td>
-                    <td className="px-4 py-3 font-medium">{it.name}</td>
-                    <td className="px-4 py-3 text-right font-semibold">{it.qty}</td>
-                    <td className="px-4 py-3 text-right font-semibold text-primary">
+                    <td className="px-5 py-3.5 font-bold text-primary">{idx + 1}</td>
+                    <td className="px-5 py-3.5 font-medium text-ink">{it.name}</td>
+                    <td className="px-5 py-3.5 text-right font-semibold">{it.qty}</td>
+                    <td className="px-5 py-3.5 text-right font-semibold text-primary">
                       {formatVND(it.revenue)}
                     </td>
                   </tr>

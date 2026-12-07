@@ -48,6 +48,9 @@ export interface CmsHomeBlocks {
 export interface StoreSettingsData {
   storeName: string;
   tagline: string;
+  phone: string;
+  address: string;
+  logoUrl: string;
   freeShippingThreshold: number;
   defaultShippingFee: number;
   codEnabled: boolean;
@@ -103,6 +106,9 @@ const DEFAULT_CMS_HOME_BLOCKS: CmsHomeBlocks = {
 const DEFAULT_STORE_SETTINGS: StoreSettingsData = {
   storeName: 'Nem Chua 36',
   tagline: 'Hương vị xứ Thanh',
+  phone: '0987 654 321',
+  address: 'Số 36 Đường Lê Lợi, TP. Thanh Hóa',
+  logoUrl: '/images/logo-nemchua36.png',
   freeShippingThreshold: 170000,
   defaultShippingFee: 30000,
   codEnabled: true,
@@ -287,6 +293,9 @@ export async function saveStoreSettingsAction(
     const nextSettings: StoreSettingsData = {
       storeName: readStr(form, 'storeName', current.storeName, 120),
       tagline: readStr(form, 'tagline', current.tagline, 160),
+      phone: readStr(form, 'phone', current.phone, 40),
+      address: readStr(form, 'address', current.address, 240),
+      logoUrl: current.logoUrl || '/images/logo-nemchua36.png',
       defaultShippingFee: rawShippingFee,
       freeShippingThreshold: rawFreeThreshold,
       codEnabled: readBool(form, 'codEnabled'),

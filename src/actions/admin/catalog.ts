@@ -1,35 +1,38 @@
-"use server";
+'use server';
 
-import { revalidatePath } from "next/cache";
-import { and, eq, gte, sql } from "drizzle-orm";
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { revalidatePath } from 'next/cache';
+import { and, eq, gte, sql } from 'drizzle-orm';
 import {
-  db,
   categories,
-  products,
+  db,
   inventoryBatches,
   inventoryTransactions,
-} from "@/db";
-import { getSession } from "@/lib/auth";
+  orderItems,
+  products,
+} from '@/db';
+import { getSession } from '@/lib/auth';
 
 const SLUG_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const CODE_REGEX = /^[A-Za-z0-9_-]{2,64}$/;
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 const EXPIRING_SOON_DAYS = 15;
-
-
+const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
+const ALLOWED_EXT = new Set(['.png', '.jpg', '.jpeg', '.webp']);
 
 class ActionValidationError extends Error {
   constructor(message: string) {
     super(message);
-    this.name = "ActionValidationError";
+    this.name = 'ActionValidationError';
   }
 }
 
 async function assertAdminSession(): Promise<void> {
   const session = await getSession();
-  if (!session || session.role !== "admin") {
+  if (!session || session.role !== 'admin') {
     throw new ActionValidationError(
-      "Bạn không có quyền quản trị để thực hiện thao tác này."
+      'Bạn không có quyền quản trị để thực hiện thao tác này.'
     );
   }
 }
@@ -41,7 +44,7 @@ function readRequiredString(
   maxLength = 255
 ): string {
   const raw = form.get(key);
-  if (typeof raw !== "string") {
+  if (typeof raw !== 'string') {
     throw new ActionValidationError(`Vui lòng nhập ${label}.`);
   }
   const trimmed = raw.trim();
@@ -54,6 +57,12 @@ function readRequiredString(
     );
   }
   return trimmed;
+}
+
+function readOptionalString(form: FormData, key: string, maxLength = 800): string {
+  const raw = form.get(key);
+  if (typeof raw !== 'string') return '';
+  return raw.trim().slice(0, maxLength);
 }
 
 function readValidCode(form: FormData, key: string, label: string): string {
@@ -76,11 +85,7 @@ function readValidSlug(form: FormData, key: string, label: string): string {
   return value;
 }
 
-function readPositiveSafeInt(
-  form: FormData,
-  key: string,
-  label: string
-): number {
+function readPositiveSafeInt(form: FormData, key: string, label: string): number {
   const raw = readRequiredString(form, key, label, 32);
   if (!/^\d+$/.test(raw)) {
     throw new ActionValidationError(`${label} phải là số nguyên dương hợp lệ.`);
@@ -101,21 +106,48 @@ function readValidIsoDate(
 ): { iso: string; timestamp: number } {
   const raw = readRequiredString(form, key, label, 10);
   const timestamp = Date.parse(raw);
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(raw) || !Number.isFinite(timestamp) ||
-      new Date(timestamp).toISOString().slice(0, 10) !== raw) {
+  if (
+    !/^\d{4}-\d{2}-\d{2}$/.test(raw) ||
+    !Number.isFinite(timestamp) ||
+    new Date(timestamp).toISOString().slice(0, 10) !== raw
+  ) {
     throw new ActionValidationError(`${label} không hợp lệ.`);
   }
   return { iso: raw, timestamp };
 }
+
+async function saveOptionalProductImage(form: FormData): Promise<string | null> {
+  const file = form.get('imageFile');
+  if (!(file instanceof File) || file.size === 0) {
+    const urlStr = readOptionalString(form, 'imageUrl', 500);
+    return urlStr || null;
+  }
+
+  if (file.size > MAX_UPLOAD_BYTES) {
+    throw new ActionValidationError('Ảnh sản phẩm không được vượt quá 5MB.');
+  }
+
+  const ext = path.extname(file.name).toLowerCase() || '.png';
+  if (!ALLOWED_EXT.has(ext)) {
+    throw new ActionValidationError('Chỉ hỗ trợ định dạng ảnh PNG, JPG hoặc WEBP.');
+  }
+
+  const uploadDir = path.join(process.cwd(), 'public', 'uploads');
+  await fs.mkdir(uploadDir, { recursive: true });
+  const filename = `prod-${Date.now()}-${Math.random().toString(36).slice(2, 8)}${ext}`;
+  const buffer = Buffer.from(await file.arrayBuffer());
+  await fs.writeFile(path.join(uploadDir, filename), buffer);
+  return `/uploads/${filename}`;
+}
+
 function revalidateCatalogAndStorefront(): void {
-  revalidatePath("/");
-  revalidatePath("/products");
-
-  revalidatePath("/admin");
-  revalidatePath("/admin/categories");
-  revalidatePath("/admin/products");
-  revalidatePath("/admin/warehouse");
-
+  revalidatePath('/');
+  revalidatePath('/products');
+  revalidatePath('/combos');
+  revalidatePath('/admin');
+  revalidatePath('/admin/categories');
+  revalidatePath('/admin/products');
+  revalidatePath('/admin/warehouse');
 }
 
 function formatActionError(error: unknown, duplicateMessage: string): string {
@@ -124,7 +156,8 @@ function formatActionError(error: unknown, duplicateMessage: string): string {
   }
   for (let cause = error; cause instanceof Error; cause = cause.cause) {
     if (/unique constraint/i.test(cause.message)) return duplicateMessage;
-  }  return "Đã xảy ra lỗi hệ thống. Vui lòng thử lại sau.";
+  }
+  return 'Đã xảy ra lỗi hệ thống. Vui lòng thử lại sau.';
 }
 
 export async function createCategory(
@@ -134,14 +167,16 @@ export async function createCategory(
   try {
     await assertAdminSession();
 
-    const code = readValidCode(form, "code", "Mã danh mục");
-    const name = readRequiredString(form, "name", "Tên danh mục", 120);
-    const slug = readValidSlug(form, "slug", "Đường dẫn (slug) danh mục");
+    const code = readValidCode(form, 'code', 'Mã danh mục');
+    const name = readRequiredString(form, 'name', 'Tên danh mục', 120);
+    const slug = readValidSlug(form, 'slug', 'Đường dẫn (slug) danh mục');
+    const description = readOptionalString(form, 'description', 400);
 
     await db.insert(categories).values({
       code,
       name,
       slug,
+      description,
     });
 
     revalidateCatalogAndStorefront();
@@ -149,8 +184,64 @@ export async function createCategory(
   } catch (error) {
     return formatActionError(
       error,
-      "Mã danh mục hoặc đường dẫn (slug) đã tồn tại trong hệ thống."
+      'Mã danh mục hoặc đường dẫn (slug) đã tồn tại trong hệ thống.'
     );
+  }
+}
+
+export async function updateCategory(
+  _previous: string,
+  form: FormData
+): Promise<string> {
+  try {
+    await assertAdminSession();
+
+    const id = readPositiveSafeInt(form, 'id', 'ID danh mục');
+    const name = readRequiredString(form, 'name', 'Tên danh mục', 120);
+    const description = readOptionalString(form, 'description', 400);
+
+    const updated = await db
+      .update(categories)
+      .set({ name, description })
+      .where(eq(categories.id, id))
+      .returning({ id: categories.id });
+
+    if (updated.length === 0) {
+      throw new ActionValidationError('Không tìm thấy danh mục cần cập nhật.');
+    }
+
+    revalidateCatalogAndStorefront();
+    return `Đã cập nhật danh mục "${name}" thành công.`;
+  } catch (error) {
+    return formatActionError(error, 'Thông tin danh mục bị trùng lặp.');
+  }
+}
+
+export async function deleteCategory(
+  _previous: string,
+  form: FormData
+): Promise<string> {
+  try {
+    await assertAdminSession();
+
+    const id = readPositiveSafeInt(form, 'id', 'ID danh mục');
+    const linked = await db
+      .select({ id: products.id })
+      .from(products)
+      .where(eq(products.categoryId, id))
+      .limit(1);
+
+    if (linked.length > 0) {
+      throw new ActionValidationError(
+        'Không thể xóa danh mục đang có sản phẩm. Vui lòng chuyển sản phẩm sang danh mục khác trước.'
+      );
+    }
+
+    await db.delete(categories).where(eq(categories.id, id));
+    revalidateCatalogAndStorefront();
+    return 'Đã xóa danh mục thành công.';
+  } catch (error) {
+    return formatActionError(error, 'Không thể xóa danh mục.');
   }
 }
 
@@ -161,12 +252,18 @@ export async function createProduct(
   try {
     await assertAdminSession();
 
-    const code = readValidCode(form, "code", "Mã sản phẩm");
-    const name = readRequiredString(form, "name", "Tên sản phẩm", 160);
-    const slug = readValidSlug(form, "slug", "Đường dẫn (slug) sản phẩm");
-    const categoryId = readPositiveSafeInt(form, "categoryId", "Danh mục");
-    const price = readPositiveSafeInt(form, "price", "Giá bán");
-    const unit = readRequiredString(form, "unit", "Đơn vị tính", 40);
+    const code = readValidCode(form, 'code', 'Mã sản phẩm');
+    const name = readRequiredString(form, 'name', 'Tên sản phẩm', 160);
+    const slug = readValidSlug(form, 'slug', 'Đường dẫn (slug) sản phẩm');
+    const categoryId = readPositiveSafeInt(form, 'categoryId', 'Danh mục');
+    const price = readPositiveSafeInt(form, 'price', 'Giá bán');
+    const unit = readRequiredString(form, 'unit', 'Đơn vị tính', 40);
+    const description = readOptionalString(form, 'description', 1000);
+    const statusRaw = readOptionalString(form, 'status', 20);
+    const status = statusRaw === 'inactive' ? 'inactive' : 'active';
+    const imageUrl =
+      (await saveOptionalProductImage(form)) ||
+      'https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=800&q=80';
 
     const existingCategory = await db
       .select({ id: categories.id })
@@ -176,7 +273,7 @@ export async function createProduct(
 
     if (existingCategory.length === 0) {
       throw new ActionValidationError(
-        "Danh mục được chọn không tồn tại trong hệ thống."
+        'Danh mục được chọn không tồn tại trong hệ thống.'
       );
     }
 
@@ -189,6 +286,9 @@ export async function createProduct(
       categoryId,
       price,
       unit,
+      description,
+      imageUrl,
+      status,
       createdAt: nowIso,
       updatedAt: nowIso,
     });
@@ -198,8 +298,91 @@ export async function createProduct(
   } catch (error) {
     return formatActionError(
       error,
-      "Mã sản phẩm hoặc đường dẫn (slug) đã tồn tại trong hệ thống."
+      'Mã sản phẩm hoặc đường dẫn (slug) đã tồn tại trong hệ thống.'
     );
+  }
+}
+
+export async function updateProduct(
+  _previous: string,
+  form: FormData
+): Promise<string> {
+  try {
+    await assertAdminSession();
+
+    const id = readPositiveSafeInt(form, 'id', 'ID sản phẩm');
+    const name = readRequiredString(form, 'name', 'Tên sản phẩm', 160);
+    const categoryId = readPositiveSafeInt(form, 'categoryId', 'Danh mục');
+    const price = readPositiveSafeInt(form, 'price', 'Giá bán');
+    const unit = readRequiredString(form, 'unit', 'Đơn vị tính', 40);
+    const description = readOptionalString(form, 'description', 1000);
+    const statusRaw = readOptionalString(form, 'status', 20);
+    const status = statusRaw === 'inactive' ? 'inactive' : 'active';
+    const uploadedImage = await saveOptionalProductImage(form);
+
+    const [existing] = await db
+      .select({ id: products.id, imageUrl: products.imageUrl })
+      .from(products)
+      .where(eq(products.id, id))
+      .limit(1);
+
+    if (!existing) {
+      throw new ActionValidationError('Không tìm thấy sản phẩm cần chỉnh sửa.');
+    }
+
+    await db
+      .update(products)
+      .set({
+        name,
+        categoryId,
+        price,
+        unit,
+        description,
+        status,
+        imageUrl: uploadedImage ?? existing.imageUrl,
+        updatedAt: new Date().toISOString(),
+      })
+      .where(eq(products.id, id));
+
+    revalidateCatalogAndStorefront();
+    return `Đã cập nhật sản phẩm "${name}" thành công.`;
+  } catch (error) {
+    return formatActionError(error, 'Không thể cập nhật sản phẩm.');
+  }
+}
+
+export async function deleteProduct(
+  _previous: string,
+  form: FormData
+): Promise<string> {
+  try {
+    await assertAdminSession();
+
+    const id = readPositiveSafeInt(form, 'id', 'ID sản phẩm');
+
+    const [usedInOrders, usedInBatches] = await Promise.all([
+      db.select({ id: orderItems.id }).from(orderItems).where(eq(orderItems.productId, id)).limit(1),
+      db
+        .select({ id: inventoryBatches.id })
+        .from(inventoryBatches)
+        .where(eq(inventoryBatches.productId, id))
+        .limit(1),
+    ]);
+
+    if (usedInOrders.length > 0 || usedInBatches.length > 0) {
+      await db
+        .update(products)
+        .set({ status: 'inactive', updatedAt: new Date().toISOString() })
+        .where(eq(products.id, id));
+      revalidateCatalogAndStorefront();
+      return 'Sản phẩm đã phát sinh đơn hàng/lô kho nên đã chuyển sang trạng thái "Ngừng bán".';
+    }
+
+    await db.delete(products).where(eq(products.id, id));
+    revalidateCatalogAndStorefront();
+    return 'Đã xóa sản phẩm thành công.';
+  } catch (error) {
+    return formatActionError(error, 'Không thể xóa sản phẩm.');
   }
 }
 
@@ -210,30 +393,35 @@ export async function receiveBatch(
   try {
     await assertAdminSession();
 
-    const batchCode = readValidCode(form, "batchCode", "Mã lô hàng");
-    const productId = readPositiveSafeInt(form, "productId", "Sản phẩm");
-    const quantity = readPositiveSafeInt(form, "quantity", "Số lượng nhập");
-    const importPrice = readPositiveSafeInt(form, "importPrice", "Giá nhập");
-    const importedAt = readValidIsoDate(form, "importedAt", "Ngày nhập kho");
-    const expiryDate = readValidIsoDate(form, "expiryDate", "Hạn sử dụng");
+    const batchCode = readValidCode(form, 'batchCode', 'Mã lô hàng');
+    const productId = readPositiveSafeInt(form, 'productId', 'Sản phẩm');
+    const quantity = readPositiveSafeInt(form, 'quantity', 'Số lượng nhập');
+    const importPrice = readPositiveSafeInt(form, 'importPrice', 'Giá nhập');
+    const importedAt = readValidIsoDate(form, 'importedAt', 'Ngày nhập kho');
+    const expiryDate = readValidIsoDate(form, 'expiryDate', 'Hạn sử dụng');
 
     if (expiryDate.timestamp <= importedAt.timestamp) {
       throw new ActionValidationError(
-        "Hạn sử dụng phải sau thời điểm nhập kho."
+        'Hạn sử dụng phải sau thời điểm nhập kho.'
       );
     }
 
     const now = new Date();
-    const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Ho_Chi_Minh" }).format(now);
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(now);
     const nowTimestamp = Date.parse(today);
-    if (importedAt.timestamp > nowTimestamp) throw new ActionValidationError("Ngày nhập không được ở tương lai.");
+    if (importedAt.timestamp > nowTimestamp) {
+      throw new ActionValidationError('Ngày nhập không được ở tương lai.');
+    }
     if (expiryDate.timestamp < nowTimestamp) {
       throw new ActionValidationError(
-        "Không thể nhập kho lô hàng đã hết hạn sử dụng."
+        'Không thể nhập kho lô hàng đã hết hạn sử dụng.'
       );
     }
 
-    const status = expiryDate.timestamp - nowTimestamp <= EXPIRING_SOON_DAYS * MS_PER_DAY ? "expiring_soon" : "good";
+    const status =
+      expiryDate.timestamp - nowTimestamp <= EXPIRING_SOON_DAYS * MS_PER_DAY
+        ? 'expiring_soon'
+        : 'good';
     const nowIso = now.toISOString();
 
     const productName = await db.transaction(async (tx) => {
@@ -245,7 +433,7 @@ export async function receiveBatch(
 
       if (existingProduct.length === 0) {
         throw new ActionValidationError(
-          "Sản phẩm cần nhập lô không tồn tại trong hệ thống."
+          'Sản phẩm cần nhập lô không tồn tại trong hệ thống.'
         );
       }
 
@@ -277,14 +465,15 @@ export async function receiveBatch(
 
       const batchId = insertedBatches[0]?.id;
       if (!batchId) {
-        throw new Error("Failed to insert inventory batch.");
+        throw new Error('Failed to insert inventory batch.');
       }
 
       await tx.insert(inventoryTransactions).values({
         batchId,
         productId,
-        type: "import",
+        type: 'import',
         quantityChange: quantity,
+        note: `Nhập lô ${batchCode} (HSD ${expiryDate.iso})`,
         createdAt: nowIso,
       });
 
@@ -299,7 +488,7 @@ export async function receiveBatch(
 
       if (updatedProducts.length === 0) {
         throw new ActionValidationError(
-          "Không thể cập nhật tồn kho sản phẩm. Giao dịch đã được hoàn tác."
+          'Không thể cập nhật tồn kho sản phẩm. Giao dịch đã được hoàn tác.'
         );
       }
 
@@ -309,15 +498,15 @@ export async function receiveBatch(
     revalidateCatalogAndStorefront();
 
     const expiryWarning =
-      status === "expiring_soon"
-        ? " Lưu ý: Lô hàng có hạn sử dụng từ 15 ngày trở xuống (sắp hết hạn)."
-        : "";
+      status === 'expiring_soon'
+        ? ' Lưu ý: Lô hàng có hạn sử dụng từ 15 ngày trở xuống (sắp hết hạn).'
+        : '';
 
     return `Nhập kho lô "${batchCode}" (+${quantity}) cho sản phẩm "${productName}" thành công.${expiryWarning}`;
   } catch (error) {
     return formatActionError(
       error,
-      "Mã lô hàng đã tồn tại trong hệ thống. Giao dịch đã được hoàn tác."
+      'Mã lô hàng đã tồn tại trong hệ thống. Giao dịch đã được hoàn tác.'
     );
   }
 }
@@ -329,18 +518,18 @@ export async function adjustBatchStock(
   try {
     await assertAdminSession();
 
-    const batchId = readPositiveSafeInt(form, "batchId", "Lô hàng");
-    const mode = readRequiredString(form, "mode", "Loại điều chỉnh", 20);
-    const quantity = readPositiveSafeInt(form, "quantity", "Số lượng điều chỉnh");
-    const rawNote = form.get("note");
-    const note = typeof rawNote === "string" ? rawNote.trim().slice(0, 240) : "";
+    const batchId = readPositiveSafeInt(form, 'batchId', 'Lô hàng');
+    const mode = readRequiredString(form, 'mode', 'Loại điều chỉnh', 20);
+    const quantity = readPositiveSafeInt(form, 'quantity', 'Số lượng điều chỉnh');
+    const rawNote = form.get('note');
+    const note = typeof rawNote === 'string' ? rawNote.trim().slice(0, 240) : '';
 
-    if (mode !== "export" && mode !== "adjust_add" && mode !== "adjust_sub") {
-      throw new ActionValidationError("Loại giao dịch điều chỉnh không hợp lệ.");
+    if (mode !== 'export' && mode !== 'adjust_add' && mode !== 'adjust_sub') {
+      throw new ActionValidationError('Loại giao dịch điều chỉnh không hợp lệ.');
     }
 
-    const delta = mode === "adjust_add" ? quantity : -quantity;
-    const txType: "export" | "adjust" = mode === "export" ? "export" : "adjust";
+    const delta = mode === 'adjust_add' ? quantity : -quantity;
+    const txType: 'export' | 'adjust' = mode === 'export' ? 'export' : 'adjust';
     const nowIso = new Date().toISOString();
 
     const summary = await db.transaction(async (tx) => {
@@ -351,7 +540,7 @@ export async function adjustBatchStock(
         .limit(1);
 
       if (!batch) {
-        throw new ActionValidationError("Lô hàng được chọn không tồn tại.");
+        throw new ActionValidationError('Lô hàng được chọn không tồn tại.');
       }
 
       if (delta < 0) {
@@ -406,7 +595,7 @@ export async function adjustBatchStock(
         quantityChange: delta,
         note:
           note ||
-          (mode === "export"
+          (mode === 'export'
             ? `Xuất kho thủ công từ lô ${batch.batchCode}`
             : `Điều chỉnh kiểm kê lô ${batch.batchCode}`),
         createdAt: nowIso,
@@ -418,6 +607,6 @@ export async function adjustBatchStock(
     revalidateCatalogAndStorefront();
     return `Đã cập nhật tồn kho lô ${summary} thành công.`;
   } catch (error) {
-    return formatActionError(error, "Không thể điều chỉnh tồn kho lô hàng.");
+    return formatActionError(error, 'Không thể điều chỉnh tồn kho lô hàng.');
   }
 }

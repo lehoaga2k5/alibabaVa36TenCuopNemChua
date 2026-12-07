@@ -173,6 +173,49 @@ export async function deleteVoucherAction(
   }
 }
 
+export async function updateVoucherAction(
+  _prev: PromoActionResult | null,
+  form: FormData
+): Promise<PromoActionResult> {
+  try {
+    await assertAdminSession();
+    const id = readPositiveInt(form, 'id', 'ID voucher');
+    const discountTypeRaw = readText(form, 'discountType', 'Loại giảm giá', 20);
+    if (discountTypeRaw !== 'fixed' && discountTypeRaw !== 'percent') {
+      throw new PromoValidationError('Loại giảm giá không hợp lệ.');
+    }
+    const discountValue = readPositiveInt(form, 'discountValue', 'Mức giảm');
+    if (discountTypeRaw === 'percent' && discountValue > 100) {
+      throw new PromoValidationError('Mức giảm phần trăm tối đa 100%.');
+    }
+    const minOrderValue = readNonNegativeInt(form, 'minOrderValue', 'Đơn tối thiểu');
+    const usageLimit = readPositiveInt(form, 'usageLimit', 'Giới hạn lượt dùng');
+    const startDate = readIsoDate(form, 'startDate', 'Ngày bắt đầu');
+    const endDate = readIsoDate(form, 'endDate', 'Ngày kết thúc');
+    if (endDate < startDate) {
+      throw new PromoValidationError('Ngày kết thúc phải sau ngày bắt đầu.');
+    }
+
+    await db
+      .update(vouchers)
+      .set({
+        discountType: discountTypeRaw,
+        discountValue,
+        minOrderValue,
+        usageLimit,
+        startDate,
+        endDate,
+        status: computeDateStatus(startDate, endDate),
+      })
+      .where(eq(vouchers.id, id));
+
+    revalidatePromoPaths();
+    return { ok: true, message: 'Đã cập nhật mã giảm giá thành công.' };
+  } catch (err) {
+    return toErrorResult(err, 'Không thể cập nhật mã giảm giá.');
+  }
+}
+
 // 2. Tạo Chương trình khuyến mãi (Mua X tặng Y / Ưu đãi đơn)
 export async function createPromotionAction(
   _prev: PromoActionResult | null,

@@ -64,32 +64,34 @@ export default async function AdminCustomersPage({
   });
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold text-ink">Danh sách khách hàng</h1>
-        <p className="text-sm text-muted mt-1">
-          Theo dõi phân nhóm khách hàng, số đơn đã đặt và tổng chi tiêu từ đơn giao thành công
-        </p>
+    <div className="space-y-5">
+      <h1 className="text-3xl font-bold text-ink">Danh sách khách hàng</h1>
+
+      {/* Thanh tiêu đề pill chuẩn Figma 835:11334 */}
+      <div className="bg-white rounded-2xl border border-line/80 p-1.5">
+        <span className="inline-block px-5 py-2 rounded-xl bg-primary-soft/75 text-primary text-sm font-semibold">
+          Danh sách khách hàng
+        </span>
       </div>
 
       {/* 4 Thẻ thống kê CRM chuẩn Figma 835:11334 */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        <div className="bg-white rounded-2xl border border-line p-5">
+        <div className="bg-white rounded-2xl border border-line/80 p-5">
           <div className="text-sm text-ink-secondary font-medium">Tổng khách hàng</div>
           <div className="text-2xl font-bold text-primary mt-1.5">{tierCounts.all}</div>
-          <div className="text-xs text-muted mt-1">Trong danh sách thành viên</div>
+          <div className="text-xs text-muted mt-1">Trong danh sách</div>
         </div>
-        <div className="bg-white rounded-2xl border border-line p-5">
+        <div className="bg-white rounded-2xl border border-line/80 p-5">
           <div className="text-sm text-ink-secondary font-medium">Khách mới</div>
           <div className="text-2xl font-bold text-primary mt-1.5">{tierCounts.new}</div>
           <div className="text-xs text-muted mt-1">Mới đăng ký hoặc đặt đơn đầu</div>
         </div>
-        <div className="bg-white rounded-2xl border border-line p-5">
+        <div className="bg-white rounded-2xl border border-line/80 p-5">
           <div className="text-sm text-ink-secondary font-medium">Khách thân thiết</div>
           <div className="text-2xl font-bold text-primary mt-1.5">{tierCounts.loyal}</div>
           <div className="text-xs text-muted mt-1">Đã mua nhiều lần</div>
         </div>
-        <div className="bg-white rounded-2xl border border-line p-5">
+        <div className="bg-white rounded-2xl border border-line/80 p-5">
           <div className="text-sm text-ink-secondary font-medium">Khách VIP</div>
           <div className="text-2xl font-bold text-primary mt-1.5">{tierCounts.vip}</div>
           <div className="text-xs text-muted mt-1">Nhóm khách ưu tiên</div>
@@ -100,70 +102,54 @@ export default async function AdminCustomersPage({
       <form
         method="GET"
         action="/admin/customers"
-        className="bg-white rounded-2xl border border-line p-4 flex flex-wrap gap-3 items-center justify-between"
+        className="bg-white rounded-2xl border border-line/80 p-3.5 flex flex-wrap gap-3 items-center justify-between"
       >
-        <div className="flex flex-wrap gap-2">
-          {(
-            [
-              { key: 'all', label: `Tất cả (${tierCounts.all})` },
-              { key: 'new', label: `Khách mới (${tierCounts.new})` },
-              { key: 'loyal', label: `Thân thiết (${tierCounts.loyal})` },
-              { key: 'vip', label: `VIP (${tierCounts.vip})` },
-            ] as const
-          ).map((tab) => (
-            <Link
-              key={tab.key}
-              href={
-                tab.key === 'all' && !q
-                  ? '/admin/customers'
-                  : `/admin/customers?tier=${tab.key}${q ? `&q=${encodeURIComponent(q)}` : ''}`
-              }
-              className={
-                activeTier === tab.key
-                  ? 'px-3.5 py-2 rounded-xl bg-primary text-white text-xs font-semibold'
-                  : 'px-3.5 py-2 rounded-xl border border-line text-xs font-medium text-ink-secondary hover:bg-surface'
-              }
-            >
-              {tab.label}
-            </Link>
-          ))}
+        <div className="relative flex-1 min-w-[260px]">
+          <Search className="w-4 h-4 text-muted absolute left-3 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
+            name="q"
+            defaultValue={q}
+            placeholder="Tìm theo tên, mã hoặc số điện thoại..."
+            className="w-full rounded-xl border border-line pl-9 pr-3 py-2 text-sm"
+          />
         </div>
 
-        <div className="flex gap-2">
-          {activeTier !== 'all' && <input type="hidden" name="tier" value={activeTier} />}
-          <div className="relative">
-            <Search className="w-4 h-4 text-muted absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              name="q"
-              defaultValue={q}
-              placeholder="Tìm tên, mã KH, SĐT..."
-              className="rounded-xl border border-line pl-9 pr-3 py-2 text-sm w-64"
-            />
-          </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            name="tier"
+            defaultValue={activeTier}
+            className="rounded-xl border border-line bg-white px-3.5 py-2 text-sm"
+            aria-label="Lọc nhóm khách hàng"
+          >
+            <option value="all">Tất cả nhóm khách hàng ({tierCounts.all})</option>
+            <option value="new">Khách mới ({tierCounts.new})</option>
+            <option value="loyal">Khách thân thiết ({tierCounts.loyal})</option>
+            <option value="vip">Khách VIP ({tierCounts.vip})</option>
+          </select>
           <button
             type="submit"
             className="rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-hover"
           >
-            Tìm
+            Lọc
           </button>
         </div>
       </form>
 
       {/* Bảng khách hàng */}
-      <div className="bg-white rounded-2xl border border-line overflow-x-auto">
+      <div className="bg-white rounded-2xl border border-line/80 overflow-x-auto">
         <table className="w-full text-sm text-left">
-          <thead className="bg-surface text-ink-secondary font-semibold border-b border-line">
+          <thead className="bg-surface/70 text-ink-secondary font-semibold border-b border-line">
             <tr>
-              <th className="px-4 py-3.5">Mã khách hàng</th>
-              <th className="px-4 py-3.5">Họ tên &amp; Liên hệ</th>
-              <th className="px-4 py-3.5">Nhóm khách hàng</th>
-              <th className="px-4 py-3.5 text-center">Số đơn hàng</th>
-              <th className="px-4 py-3.5 text-right">Tổng chi tiêu (đã giao)</th>
-              <th className="px-4 py-3.5 text-right">Thao tác</th>
+              <th className="px-4 py-3.5 whitespace-nowrap">Mã KH</th>
+              <th className="px-4 py-3.5">Khách hàng</th>
+              <th className="px-4 py-3.5 whitespace-nowrap">Nhóm khách hàng</th>
+              <th className="px-4 py-3.5 text-center whitespace-nowrap">Số đơn hàng</th>
+              <th className="px-4 py-3.5 text-right whitespace-nowrap">Tổng chi tiêu</th>
+              <th className="px-4 py-3.5 text-right whitespace-nowrap">Thao tác</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-line">
+          <tbody className="divide-y divide-line/80">
             {filtered.length === 0 ? (
               <tr>
                 <td colSpan={6} className="px-4 py-10 text-center text-muted">
@@ -179,32 +165,36 @@ export default async function AdminCustomersPage({
                 const tierMeta = CUSTOMER_TIER_META[customer.tier];
                 return (
                   <tr key={customer.id} className="hover:bg-surface/40">
-                    <td className="px-4 py-3.5 font-mono font-bold text-primary">
+                    <td className="px-4 py-3.5 font-mono font-semibold text-ink whitespace-nowrap">
                       {customer.code}
                     </td>
                     <td className="px-4 py-3.5">
-                      <div className="font-semibold text-ink">{customer.fullName}</div>
-                      <div className="text-xs text-muted">
+                      <div className="font-semibold text-ink whitespace-nowrap">
+                        {customer.fullName}
+                      </div>
+                      <div className="text-xs text-muted whitespace-nowrap">
                         {customer.phone} · {customer.email}
                       </div>
                     </td>
-                    <td className="px-4 py-3.5">
+                    <td className="px-4 py-3.5 whitespace-nowrap">
                       <span
-                        className={`inline-block px-2.5 py-1 rounded-full text-xs font-semibold ${tierMeta.badgeClass}`}
+                        className={`inline-block whitespace-nowrap px-3 py-1 rounded-full text-xs font-semibold ${tierMeta.badgeClass}`}
                       >
                         {tierMeta.label}
                       </span>
                     </td>
-                    <td className="px-4 py-3.5 text-center font-semibold">{stats.orderCount}</td>
-                    <td className="px-4 py-3.5 text-right font-semibold text-ink">
+                    <td className="px-4 py-3.5 text-center font-semibold whitespace-nowrap">
+                      {stats.orderCount}
+                    </td>
+                    <td className="px-4 py-3.5 text-right font-semibold text-ink whitespace-nowrap">
                       {formatVND(stats.deliveredSpend)}
                     </td>
-                    <td className="px-4 py-3.5 text-right">
+                    <td className="px-4 py-3.5 text-right whitespace-nowrap">
                       <Link
                         href={`/admin/customers/${customer.code}`}
-                        className="inline-flex items-center px-3 py-1.5 rounded-lg border border-line text-xs font-semibold hover:bg-surface"
+                        className="inline-flex items-center whitespace-nowrap px-3.5 py-1.5 rounded-lg border border-primary/40 text-primary text-xs font-semibold hover:bg-primary-soft/30"
                       >
-                        Chi tiết ›
+                        Chi tiết
                       </Link>
                     </td>
                   </tr>
