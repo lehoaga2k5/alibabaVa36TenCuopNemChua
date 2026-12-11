@@ -28,7 +28,7 @@ export function HeaderBar({ customer }: { customer: { fullName: string; email: s
 
   return (
     <header className="relative z-30 bg-[#FBF5EA]">
-      <div className={`${CONTAINER} h-24 flex items-center justify-between gap-6`}>
+      <div className={`${CONTAINER} h-24 flex items-center justify-between gap-4 xl:gap-6`}>
         <Link href="/" className="flex items-center gap-2 shrink-0" aria-label="Nem Chua 36 – Trang chủ">
           <span className="relative block w-[76px] h-12">
             <img src="/images/user/logo-arc.svg" alt="" className="absolute left-0 top-0 w-16 h-10" />
@@ -44,7 +44,7 @@ export function HeaderBar({ customer }: { customer: { fullName: string; email: s
           </span>
         </Link>
 
-        <nav className="hidden lg:flex items-center gap-10" aria-label="Điều hướng chính">
+        <nav className="hidden lg:flex items-center gap-5 xl:gap-10" aria-label="Điều hướng chính">
           {NAV_ITEMS.map((item) => {
             const active = isActive(pathname, item.href);
             return (
@@ -52,7 +52,7 @@ export function HeaderBar({ customer }: { customer: { fullName: string; email: s
                 key={item.href}
                 href={item.href}
                 aria-current={active ? 'page' : undefined}
-                className={`py-2 text-base leading-6 border-b-2 transition-colors ${
+                className={`py-2 text-base leading-6 whitespace-nowrap border-b-2 transition-colors ${
                   active
                     ? 'font-semibold text-primary border-primary'
                     : 'text-ink border-transparent hover:text-primary'
@@ -64,11 +64,11 @@ export function HeaderBar({ customer }: { customer: { fullName: string; email: s
           })}
         </nav>
 
-        <div className="flex items-center gap-6 xl:gap-[124px]">
+        <div className="flex items-center gap-4 xl:gap-[124px]">
           {customer ? (
             <AccountMenu customer={customer} />
           ) : (
-            <div className="flex items-center text-sm leading-5 text-black">
+            <div className="flex items-center whitespace-nowrap text-sm leading-5 text-black">
               <Link href="/register" className="px-[10px] border-r border-black hover:text-primary">
                 Đăng ký
               </Link>

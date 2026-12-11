@@ -5,6 +5,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { db, users } from '@/db';
 import { clearSession, createSession, hashPassword, verifyPassword } from '@/lib/auth';
+import { safeNextPath } from '@/components/user/safe-next';
 import { getCurrentCustomer } from './session';
 
 export interface AuthFormState {
@@ -29,11 +30,6 @@ function normalizePhone(raw: string): string {
 
 function isStrongPassword(password: string): boolean {
   return password.length >= 8 && /[^A-Za-z0-9]/.test(password);
-}
-
-/** Chỉ cho phép chuyển hướng trong nội bộ website. */
-function safeNextPath(raw: string): string {
-  return raw.startsWith('/') && !raw.startsWith('//') && !raw.startsWith('/admin') ? raw : '/';
 }
 
 async function nextCustomerCode(): Promise<string> {
