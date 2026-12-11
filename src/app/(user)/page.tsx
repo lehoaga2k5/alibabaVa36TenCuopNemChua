@@ -151,7 +151,7 @@ export default async function UserHomePage() {
               <p className="mt-1 text-base leading-6 text-muted">{blocks.specialties.subtitle}</p>
             </div>
             <Link
-              href="/products?category=dac-san-qua-bieu"
+              href="/products?category=dac-san"
               className="flex items-center gap-2 text-base font-semibold text-primary hover:underline"
             >
               Khám phá đặc sản

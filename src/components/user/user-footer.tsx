@@ -5,6 +5,7 @@
 
 import { getHomeBlocks } from '@/actions/user/site-content';
 import { NewsletterForm } from './newsletter-form';
+import { beVietnamBoldItalic } from './user-fonts';
 
 const BADGES = [
   { icon: '/images/user/badge-fresh.svg', lines: ['Nguyên liệu', 'tươi ngon'], size: 'size-[27px]' },
@@ -29,7 +30,9 @@ export async function UserFooter() {
     >
       <div className="mx-auto max-w-[1440px] px-4 md:px-8 xl:px-16 pt-[54px] pb-[120px] flex flex-col lg:flex-row items-center lg:items-center justify-between gap-10">
         <div className="w-full max-w-[410px] p-[10px] flex flex-col items-center gap-[13px]">
-          <p className="text-[40.7px] leading-[60px] font-bold italic text-primary text-center">Nem Chua 36</p>
+          <p className={`${beVietnamBoldItalic.className} text-[40.7px] leading-[60px] text-primary text-center`}>
+            Nem Chua 36
+          </p>
           <div className="flex items-center gap-1.5">
             <span className="w-[26px] h-0.5 bg-secondary" />
             <span className="text-[15px] leading-5 font-bold tracking-[2px] text-secondary">

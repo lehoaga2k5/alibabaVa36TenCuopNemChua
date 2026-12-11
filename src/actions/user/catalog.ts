@@ -2,6 +2,7 @@ import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
 import { categories, comboItems, combos, db, products, reviews, users, vouchers } from '@/db';
 import type { Product } from '@/db';
 import { todayIsoVN } from '@/components/user/format';
+import { toSearchKey, type CatalogSort } from '@/components/user/catalog-options';
 
 /** Dữ liệu đọc cho Storefront. Chỉ hiển thị sản phẩm/combo đang bán (status = 'active'). */
 
@@ -20,6 +21,8 @@ export interface ComboSummary {
   comboPrice: number;
   originalPrice: number;
   imageUrl: string;
+  /** false khi một thành phần của combo ngừng bán hoặc không đủ tồn kho. */
+  available: boolean;
 }
 
 async function attachRatings(rows: Product[]): Promise<ProductWithRating[]> {
@@ -39,7 +42,8 @@ async function attachRatings(rows: Product[]): Promise<ProductWithRating[]> {
     return {
       ...p,
       reviewCount: s ? Number(s.count) : 0,
-      rating: s && Number(s.count) > 0 ? Number(s.average).toFixed(1) : p.ratingAvg,
+      // Điểm hiển thị tính từ đánh giá thật; chưa có đánh giá thì để 0 (giao diện ghi 'Chưa có đánh giá').
+      rating: s && Number(s.count) > 0 ? Number(s.average).toFixed(1) : '0.0',
     };
   });
 }
@@ -86,25 +90,32 @@ export async function getActiveCombos(): Promise<ComboSummary[]> {
       comboId: comboItems.comboId,
       quantity: comboItems.quantity,
       name: products.name,
+      stock: products.stock,
+      status: products.status,
     })
     .from(comboItems)
     .innerJoin(products, eq(comboItems.productId, products.id))
     .where(inArray(comboItems.comboId, comboRows.map((c) => c.id)));
 
-  return comboRows.map((combo) => ({
+  return comboRows.map((combo) => {
+    const parts = items.filter((i) => i.comboId === combo.id);
+    return {
     id: combo.id,
     name: combo.name,
     slug: combo.slug,
     description: combo.description,
-    itemsText: items
-      .filter((i) => i.comboId === combo.id)
+    itemsText: parts
       .map((i) => `${i.quantity > 1 ? `${i.quantity} ` : ''}${shortProductName(i.name)}`)
       .join(' + '),
     servingNote: combo.servingNote ?? '',
     comboPrice: combo.comboPrice,
     originalPrice: combo.originalPrice,
     imageUrl: combo.imageUrl,
-  }));
+    available:
+      parts.length > 0 &&
+      parts.every((p) => p.status === 'active' && p.stock >= p.quantity),
+    };
+  });
 }
 
 /** Đánh giá hiển thị ở Trang chủ: ưu tiên các đánh giá ADMIN đánh dấu "nổi bật". */
@@ -149,4 +160,97 @@ export async function findUsableVoucher(code: string) {
   const usable =
     voucher.startDate <= today && voucher.endDate >= today && voucher.usedCount < voucher.usageLimit;
   return usable ? voucher : null;
+}
+
+/* ---------- Nhóm, tìm kiếm và sắp xếp cho trang Sản phẩm ---------- */
+
+/**
+ * Nhóm "Nem & món từ nem" theo Figma = các món có tên bắt đầu bằng "Nem".
+ * Danh mục trong database (Ăn liền / Chế biến / Đặc sản quà biếu) không trùng
+ * với 3 nhóm của Figma, nên tạm phân nhóm theo tên (xem docs/USER_DEVELOPMENT_STATUS.md).
+ */
+export function isNemProduct(product: { name: string }): boolean {
+  return /^nem(\s|$)/.test(toSearchKey(product.name));
+}
+
+export function sortProducts(list: ProductWithRating[], sort: CatalogSort): ProductWithRating[] {
+  const copy = [...list];
+  switch (sort) {
+    case 'best':
+      return copy.sort((a, b) => b.soldCount - a.soldCount);
+    case 'price-asc':
+      return copy.sort((a, b) => a.price - b.price);
+    case 'price-desc':
+      return copy.sort((a, b) => b.price - a.price);
+    case 'rating':
+      return copy.sort((a, b) => Number(b.rating) - Number(a.rating) || b.reviewCount - a.reviewCount);
+    default:
+      // Mặc định: món bán chạy được ghim lên trước, sau đó theo lượt bán.
+      return copy.sort(
+        (a, b) => Number(b.isBestSeller) - Number(a.isBestSeller) || b.soldCount - a.soldCount
+      );
+  }
+}
+
+export function sortCombos(list: ComboSummary[], sort: CatalogSort): ComboSummary[] {
+  const copy = [...list];
+  switch (sort) {
+    case 'price-asc':
+      return copy.sort((a, b) => a.comboPrice - b.comboPrice);
+    case 'price-desc':
+    case 'default':
+      // Mặc định: combo lớn nhất làm thẻ nổi bật (giống Figma "Combo Gia đình").
+      return copy.sort((a, b) => b.comboPrice - a.comboPrice);
+    default:
+      return copy;
+  }
+}
+
+/* ---------- Trang chi tiết sản phẩm ---------- */
+
+export interface PublicReview {
+  id: number;
+  rating: number;
+  comment: string;
+  adminReply: string | null;
+  createdAt: string;
+  customerName: string;
+}
+
+export async function getProductReviews(productId: number): Promise<PublicReview[]> {
+  return db
+    .select({
+      id: reviews.id,
+      rating: reviews.rating,
+      comment: reviews.comment,
+      adminReply: reviews.adminReply,
+      createdAt: reviews.createdAt,
+      customerName: users.fullName,
+    })
+    .from(reviews)
+    .innerJoin(users, eq(reviews.userId, users.id))
+    .where(eq(reviews.productId, productId))
+    .orderBy(desc(reviews.createdAt));
+}
+
+/** Ảnh chính + các ảnh phụ trong galleryJson (bỏ trùng, bỏ giá trị không hợp lệ). */
+export function productImages(product: Pick<Product, 'imageUrl' | 'galleryJson'>): string[] {
+  let gallery: unknown = [];
+  try {
+    gallery = JSON.parse(product.galleryJson || '[]');
+  } catch {
+    gallery = [];
+  }
+  const extra = Array.isArray(gallery)
+    ? gallery.filter((url): url is string => typeof url === 'string' && url.trim() !== '')
+    : [];
+  return [...new Set([product.imageUrl, ...extra])];
+}
+
+/** "Có thể bạn cũng thích": ưu tiên món cùng nhóm, sau đó món bán chạy. */
+export async function getRelatedProducts(product: Product, limit = 4): Promise<ProductWithRating[]> {
+  const others = (await getActiveProducts()).filter((p) => p.id !== product.id);
+  const sameGroup = others.filter((p) => isNemProduct(p) === isNemProduct(product));
+  const rest = others.filter((p) => !sameGroup.includes(p));
+  return [...sameGroup, ...rest].slice(0, limit);
 }

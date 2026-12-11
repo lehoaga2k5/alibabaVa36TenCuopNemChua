@@ -39,10 +39,16 @@ export function ProductCard({
           {variant === 'rating' ? (
             <p className="flex items-center gap-1">
               <img src="/images/user/icon-star.svg" alt="" className="size-5" />
-              <span className="text-sm leading-5 text-ink-secondary">{product.rating}</span>
-              <span className="text-xs leading-4 font-medium text-muted">
-                ({product.reviewCount} đánh giá)
-              </span>
+              {product.reviewCount > 0 ? (
+                <>
+                  <span className="text-sm leading-5 text-ink-secondary">{product.rating}</span>
+                  <span className="text-xs leading-4 font-medium text-muted">
+                    ({product.reviewCount} đánh giá)
+                  </span>
+                </>
+              ) : (
+                <span className="text-xs leading-4 font-medium text-muted">Chưa có đánh giá</span>
+              )}
             </p>
           ) : (
             <p className="text-sm leading-5 text-ink-secondary truncate">{product.weightSpec}</p>

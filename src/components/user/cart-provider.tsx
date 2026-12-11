@@ -25,7 +25,8 @@ interface CartContextValue {
   isOpen: boolean;
   openCart: () => void;
   closeCart: () => void;
-  addItem: (kind: CartLineKind, id: number, quantity?: number) => void;
+  /** Thêm món vào giỏ; mặc định mở giỏ hàng nổi (openDrawer: false để không mở). */
+  addItem: (kind: CartLineKind, id: number, quantity?: number, options?: { openDrawer?: boolean }) => void;
   setQuantity: (kind: CartLineKind, id: number, quantity: number) => void;
   removeItem: (kind: CartLineKind, id: number) => void;
   clearCart: () => void;
@@ -80,18 +81,21 @@ export function CartProvider({ children }: { children: ReactNode }) {
     };
   }, [lines, loaded]);
 
-  const addItem = useCallback((kind: CartLineKind, id: number, quantity = 1) => {
-    setLines((current) => {
-      const existing = current.find((l) => l.kind === kind && l.id === id);
-      if (existing) {
-        return current.map((l) =>
-          l === existing ? { ...l, quantity: Math.min(l.quantity + quantity, MAX_QUANTITY) } : l
-        );
-      }
-      return [...current, { kind, id, quantity: Math.min(quantity, MAX_QUANTITY) }];
-    });
-    setIsOpen(true);
-  }, []);
+  const addItem = useCallback(
+    (kind: CartLineKind, id: number, quantity = 1, options?: { openDrawer?: boolean }) => {
+      setLines((current) => {
+        const existing = current.find((l) => l.kind === kind && l.id === id);
+        if (existing) {
+          return current.map((l) =>
+            l === existing ? { ...l, quantity: Math.min(l.quantity + quantity, MAX_QUANTITY) } : l
+          );
+        }
+        return [...current, { kind, id, quantity: Math.min(quantity, MAX_QUANTITY) }];
+      });
+      if (options?.openDrawer !== false) setIsOpen(true);
+    },
+    []
+  );
 
   const setQuantity = useCallback((kind: CartLineKind, id: number, quantity: number) => {
     const next = Math.max(1, Math.min(Math.floor(quantity), MAX_QUANTITY));
