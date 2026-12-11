@@ -1,18 +1,20 @@
 /**
- * 👤 THÀNH VIÊN B — THANH TOÁN ĐƠN HÀNG (GUEST & MEMBER)
- * Figma Nodes: 694:5951, 522:3994, 575:3942 (Popup thành công), 503:2736 (Giỏ hàng nổi)
+ * Trang Thanh toán — dùng cho cả khách vãng lai (Guest) và thành viên (Member).
+ * Figma: 522:4423 (đã có địa chỉ), 376:1435 (chưa có địa chỉ), 522:3994 (sửa địa chỉ), 575:3942 (popup thành công).
  */
-import { UserModulePlaceholder } from '@/components/user/module-placeholder';
+import type { Metadata } from 'next';
+import { getCurrentCustomer } from '@/actions/user/session';
+import { CheckoutView } from '@/components/user/checkout-view';
 
-export default function UserCheckoutPage() {
-  return (
-    <UserModulePlaceholder
-      title="Giỏ hàng & Thanh toán COD"
-      route="/checkout"
-      figmaNode="694:5951"
-      figmaUrl="https://www.figma.com/design/8q9jQcZr26RhTxDGpKMb1D/ptud?node-id=694-5951"
-      summary="Nhập thông tin người nhận (cho phép cả Guest Checkout), áp mã giảm giá, tự tính phí ship 30.000₫ (miễn phí từ 170.000₫), đặt hàng COD và hiện popup thành công."
-      dbTables={['orders', 'order_items', 'order_status_logs', 'vouchers', 'inventory_batches']}
-    />
-  );
+export const metadata: Metadata = { title: 'Thanh toán — Nem Chua 36' };
+
+export default async function UserCheckoutPage() {
+  const customer = await getCurrentCustomer();
+  // Thành viên: điền sẵn từ hồ sơ. Khách vãng lai: để trống, nhập ở form "Thêm địa chỉ".
+  const initialReceiver = {
+    name: customer?.fullName ?? '',
+    phone: customer?.phone ?? '',
+    address: customer?.address?.trim() ?? '',
+  };
+  return <CheckoutView initialReceiver={initialReceiver} />;
 }

@@ -5,6 +5,13 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { db, users } from '@/db';
 import { clearSession, createSession, hashPassword, verifyPassword } from '@/lib/auth';
+import {
+  EMAIL_PATTERN,
+  PHONE_PATTERN,
+  PHONE_RULE,
+  isStrongPassword,
+  normalizePhone,
+} from '@/components/user/contact-rules';
 import { safeNextPath } from '@/components/user/safe-next';
 import { getCurrentCustomer } from './session';
 
@@ -14,22 +21,10 @@ export interface AuthFormState {
   fieldErrors?: Partial<Record<string, string>>;
 }
 
-const PHONE_PATTERN = /^0\d{9,10}$/;
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function readText(form: FormData, key: string, maxLength = 200): string {
   const value = form.get(key);
   return typeof value === 'string' ? value.trim().slice(0, maxLength) : '';
-}
-
-/** Chuẩn hóa số điện thoại: bỏ khoảng trắng/dấu chấm, đổi +84 thành 0. */
-function normalizePhone(raw: string): string {
-  const digits = raw.replace(/[\s.\-()]/g, '');
-  return digits.startsWith('+84') ? `0${digits.slice(3)}` : digits;
-}
-
-function isStrongPassword(password: string): boolean {
-  return password.length >= 8 && /[^A-Za-z0-9]/.test(password);
 }
 
 async function nextCustomerCode(): Promise<string> {
@@ -99,7 +94,7 @@ export async function registerAction(
 
   const fieldErrors: AuthFormState['fieldErrors'] = {};
   if (fullName.length < 2) fieldErrors.fullName = 'Vui lòng nhập họ và tên.';
-  if (!PHONE_PATTERN.test(phone)) fieldErrors.phone = 'Số điện thoại gồm 10–11 chữ số, bắt đầu bằng 0.';
+  if (!PHONE_PATTERN.test(phone)) fieldErrors.phone = PHONE_RULE;
   if (!EMAIL_PATTERN.test(email)) fieldErrors.email = 'Email chưa đúng định dạng.';
   if (!isStrongPassword(password)) {
     fieldErrors.password = 'Mật khẩu có 8 kí tự và có kí tự đặc biệt';
@@ -180,7 +175,7 @@ export async function updateProfileAction(
 
   const fieldErrors: AuthFormState['fieldErrors'] = {};
   if (fullName.length < 2) fieldErrors.fullName = 'Vui lòng nhập họ và tên.';
-  if (!PHONE_PATTERN.test(phone)) fieldErrors.phone = 'Số điện thoại gồm 10–11 chữ số, bắt đầu bằng 0.';
+  if (!PHONE_PATTERN.test(phone)) fieldErrors.phone = PHONE_RULE;
   if (Object.keys(fieldErrors).length) return { ok: false, message: '', fieldErrors };
 
   if (phone !== customer.phone) {

@@ -21,6 +21,8 @@ interface CartContextValue {
   snapshot: CartSnapshot | null;
   /** true khi giỏ vừa thay đổi và server chưa trả giá mới. */
   isSyncing: boolean;
+  /** true khi đã đọc xong giỏ hàng lưu trong trình duyệt. */
+  isLoaded: boolean;
   totalQuantity: number;
   isOpen: boolean;
   openCart: () => void;
@@ -113,6 +115,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       lines,
       snapshot,
       isSyncing: !loaded || syncedKey !== JSON.stringify(lines),
+      isLoaded: loaded,
       totalQuantity: lines.reduce((sum, l) => sum + l.quantity, 0),
       isOpen,
       openCart: () => setIsOpen(true),
