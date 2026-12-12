@@ -39,7 +39,7 @@ export function HeaderBar({ customer }: { customer: { fullName: string; email: s
             />
           </span>
           <span className="flex flex-col">
-            <span className="text-2xl leading-8 font-semibold text-primary">Nem Chua 36</span>
+            <span className="text-xl leading-7 font-semibold text-primary sm:text-2xl sm:leading-8">Nem Chua 36</span>
             <span className="text-xs leading-4 font-medium text-ink-secondary">Hương vị xứ Thanh</span>
           </span>
         </Link>
@@ -64,18 +64,28 @@ export function HeaderBar({ customer }: { customer: { fullName: string; email: s
           })}
         </nav>
 
-        <div className="flex items-center gap-4 xl:gap-[124px]">
+        <div className="flex items-center gap-3 sm:gap-4 xl:gap-[124px]">
           {customer ? (
             <AccountMenu customer={customer} />
           ) : (
-            <div className="flex items-center whitespace-nowrap text-sm leading-5 text-black">
+            <>
+              {/* Màn hẹp (dưới 640px) không đủ chỗ cho 2 link chữ: chỉ hiện biểu tượng Đăng nhập. */}
+              <Link
+                href="/login"
+                aria-label="Đăng nhập"
+                className="grid size-9 place-items-center rounded-full bg-[#EFF3D9] sm:hidden"
+              >
+                <UserRound className="size-6 text-primary" strokeWidth={1.75} />
+              </Link>
+              <div className="hidden items-center whitespace-nowrap text-sm leading-5 text-black sm:flex">
               <Link href="/register" className="px-[10px] border-r border-black hover:text-primary">
                 Đăng ký
               </Link>
               <Link href="/login" className="px-[10px] hover:text-primary">
                 Đăng nhập
               </Link>
-            </div>
+              </div>
+            </>
           )}
 
           <button
