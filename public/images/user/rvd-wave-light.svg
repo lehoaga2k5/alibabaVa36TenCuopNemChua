@@ -1,0 +1,9 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="467" height="24" viewBox="0 0 467 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path id="Wave / Light" d="M0 0C8.33 0.33 33.33 0.67 50 2C66.67 3.33 75 5.33 100 8C125 10.67 166.67 18.83 200 18C233.33 17.17 266.67 5.33 300 3C333.33 0.67 372.17 4.33 400 4C427.83 3.67 455.83 1.5 467 1V24H0V0Z" fill="url(#paint0_linear_0_10)"/>
+<defs>
+<linearGradient id="paint0_linear_0_10" x1="233.5" y1="0" x2="233.5" y2="24" gradientUnits="userSpaceOnUse">
+<stop stop-color="#E6EBBE"/>
+<stop offset="1" stop-color="#DDE6AE"/>
+</linearGradient>
+</defs>
+</svg>
