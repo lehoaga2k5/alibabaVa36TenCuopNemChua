@@ -8,6 +8,7 @@
 
 import Link from 'next/link';
 import { useEffect, useRef } from 'react';
+import { LinkPendingLabel } from './link-pending';
 
 export function OrderSuccessDialog({
   orderCode,
@@ -90,8 +91,10 @@ export function OrderSuccessDialog({
             href={detailHref}
             className="flex h-[54px] w-full items-center justify-center gap-[7.4px] rounded-[27px] bg-[#24592A] text-[18.9px] font-bold text-white hover:bg-primary-hover sm:w-[295px]"
           >
-            Xem chi tiết đơn hàng
-            <img src="/images/user/icon-arrow-right-27.svg" alt="" className="size-[27px]" />
+            <LinkPendingLabel>
+              Xem chi tiết đơn hàng
+              <img src="/images/user/icon-arrow-right-27.svg" alt="" className="size-[27px]" />
+            </LinkPendingLabel>
           </Link>
         </div>
       </div>

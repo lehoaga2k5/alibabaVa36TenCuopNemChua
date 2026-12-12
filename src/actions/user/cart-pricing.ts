@@ -125,7 +125,7 @@ export async function priceCartLines(lines: CartLine[]): Promise<PricedCartItem[
       kind: 'combo',
       id: combo.id,
       name: combo.name,
-      href: '/combos',
+      href: `/combos/${combo.slug}`,
       imageUrl: combo.imageUrl,
       note: combo.servingNote ? `Combo ${combo.servingNote}` : 'Combo ưu đãi',
       unitPrice: combo.comboPrice,

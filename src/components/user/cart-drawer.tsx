@@ -12,7 +12,7 @@ import { formatPrice } from './format';
 import { QuantityStepper } from './quantity-stepper';
 
 export function CartDrawer() {
-  const { isOpen, closeCart, snapshot, isSyncing, lines, setQuantity, removeItem } = useCart();
+  const { isOpen, closeCart, snapshot, isSyncing, syncFailed, retrySync, lines, setQuantity, removeItem } = useCart();
 
   useEffect(() => {
     if (!isOpen) return;
@@ -31,7 +31,8 @@ export function CartDrawer() {
   const missingForFreeShip = Math.max(threshold - subtotal, 0);
   const progress = threshold > 0 ? Math.min(subtotal / threshold, 1) : 1;
   const hasProblem = items.some((item) => item.problem);
-  const isLoading = lines.length > 0 && (snapshot === null || (items.length === 0 && isSyncing));
+  const isLoading = lines.length > 0 && !syncFailed && (snapshot === null || (items.length === 0 && isSyncing));
+  const loadFailed = lines.length > 0 && syncFailed && items.length === 0;
 
   return (
     <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label="Giỏ hàng">
@@ -61,11 +62,24 @@ export function CartDrawer() {
         </div>
 
         {items.length === 0 ? (
-          <div className="px-6 pt-6 pb-8 text-center">
+          <div className="px-6 pt-6 pb-8 text-center" aria-live="polite">
             <p className="text-[16px] leading-6 text-ink-secondary">
-              {isLoading ? 'Đang tải giỏ hàng...' : 'Giỏ hàng của bạn đang trống.'}
+              {loadFailed
+                ? 'Không tải được giỏ hàng. Vui lòng kiểm tra kết nối rồi thử lại.'
+                : isLoading
+                  ? 'Đang tải giỏ hàng...'
+                  : 'Giỏ hàng của bạn đang trống.'}
             </p>
-            {!isLoading && (
+            {loadFailed && (
+              <button
+                type="button"
+                onClick={retrySync}
+                className="inline-flex mt-5 h-12 items-center justify-center px-8 rounded-full bg-primary text-white font-bold hover:bg-primary-hover"
+              >
+                Thử lại
+              </button>
+            )}
+            {!isLoading && !loadFailed && (
               <Link
                 href="/products"
                 onClick={closeCart}
@@ -101,6 +115,14 @@ export function CartDrawer() {
               </div>
             </div>
 
+            {syncFailed && (
+              <p role="status" className="mx-[22px] mt-3 flex items-center justify-between gap-3 rounded-lg bg-[#FDE3DC] px-3 py-2 text-sm leading-5 text-[#A3330A]">
+                Chưa cập nhật được giá mới nhất.
+                <button type="button" onClick={retrySync} className="shrink-0 font-semibold underline underline-offset-2">
+                  Thử lại
+                </button>
+              </p>
+            )}
             <ul className="mx-[22px] mt-3 overflow-y-auto min-h-0 pr-2 [scrollbar-color:#BAB9B1_#F1EEE6]">
               {items.map((item) => (
                 <li

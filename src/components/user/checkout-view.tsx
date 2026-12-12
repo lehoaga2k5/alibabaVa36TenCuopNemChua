@@ -17,6 +17,7 @@ import { useCart } from './cart-provider';
 import { CheckoutReceiver, type Receiver } from './checkout-receiver';
 import { formatPrice } from './format';
 import { OrderSuccessDialog } from './order-success-dialog';
+import { withTimeout } from './with-timeout';
 
 const CARD = 'rounded-[13.7px] bg-[#FDFAF6] drop-shadow-[0px_2px_3.5px_#8A633617]';
 const INPUT =
@@ -126,22 +127,43 @@ export function CheckoutView({ initialReceiver }: { initialReceiver: Receiver })
   const [placed, setPlaced] = useState<PlacedOrder | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
 
+  // Lấy giá mới nhất. Quá 15 giây hoặc lỗi thì tự thử lại 2 lần, sau đó hiện nút "Thử lại".
+  const [quoteAttempt, setQuoteAttempt] = useState(0);
+  const quoteRetriesRef = useRef(0);
+  useEffect(() => {
+    quoteRetriesRef.current = 0;
+  }, [requestKey]);
   useEffect(() => {
     if (!isLoaded) return;
     let cancelled = false;
-    quoteCheckoutAction(lines, voucherCode)
+    let retryTimer: ReturnType<typeof setTimeout> | undefined;
+    withTimeout(quoteCheckoutAction(lines, voucherCode), 15_000)
       .then((quote) => {
         if (cancelled) return;
         setQuoteState({ key: requestKey, quote });
         setQuoteFailed(false);
       })
       .catch(() => {
-        if (!cancelled) setQuoteFailed(true);
+        if (cancelled) return;
+        setQuoteFailed(true);
+        if (quoteRetriesRef.current < 2) {
+          retryTimer = setTimeout(() => {
+            quoteRetriesRef.current += 1;
+            setQuoteAttempt((n) => n + 1);
+          }, 3_000);
+        }
       });
     return () => {
       cancelled = true;
+      if (retryTimer) clearTimeout(retryTimer);
     };
-  }, [isLoaded, lines, voucherCode, requestKey]);
+  }, [isLoaded, lines, voucherCode, requestKey, quoteAttempt]);
+
+  function retryQuote() {
+    quoteRetriesRef.current = 0;
+    setQuoteFailed(false);
+    setQuoteAttempt((n) => n + 1);
+  }
 
   const quote = quoteState?.quote ?? null;
   const isFresh = quoteState?.key === requestKey;
@@ -491,8 +513,13 @@ export function CheckoutView({ initialReceiver }: { initialReceiver: Receiver })
               </div>
 
               {(orderError || quoteFailed) && !placed && (
-                <p role="alert" className="mt-4 rounded-lg bg-[#FDE3DC] px-3 py-2 text-sm leading-5 text-[#D44300]">
-                  {orderError || 'Không tải được giá mới nhất. Vui lòng tải lại trang.'}
+                <p role="alert" className="mt-4 flex items-center justify-between gap-3 rounded-lg bg-[#FDE3DC] px-3 py-2 text-sm leading-5 text-[#D44300]">
+                  {orderError || 'Không tải được giá mới nhất. Vui lòng kiểm tra kết nối rồi thử lại.'}
+                  {!orderError && (
+                    <button type="button" onClick={retryQuote} className="shrink-0 font-semibold underline underline-offset-2">
+                      Thử lại
+                    </button>
+                  )}
                 </p>
               )}
 
