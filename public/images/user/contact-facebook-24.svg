@@ -1,0 +1,6 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Frame">
+<rect x="0.75" y="0.75" width="22.5" height="22.5" rx="11.25" stroke="#1A5221" stroke-width="1.5"/>
+<path id="Vector" d="M12.48 9.6V8.16C12.48 7.536 12.624 7.2 13.632 7.2H14.88V4.8H12.96C10.56 4.8 9.6 6.384 9.6 8.16V9.6H7.68V12H9.6V19.2H12.48V12H14.592L14.88 9.6H12.48Z" fill="#1A5221"/>
+</g>
+</svg>
