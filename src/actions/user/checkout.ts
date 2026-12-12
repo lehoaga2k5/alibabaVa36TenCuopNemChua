@@ -25,6 +25,7 @@ import {
   voucherDiscount,
   voucherProblem,
 } from './order-rules';
+import { rememberGuestOrder } from './order-access';
 import { getCurrentCustomer } from './session';
 import { getStoreSettings } from './site-content';
 
@@ -246,6 +247,8 @@ export async function placeOrderAction(input: PlaceOrderInput): Promise<PlaceOrd
         return newCode;
       });
 
+      // Khách vãng lai: nhớ quyền xem đơn vừa đặt để bấm "Xem chi tiết đơn hàng" là xem được ngay.
+      if (!customer) await rememberGuestOrder(orderCode, receiverPhone);
       revalidatePath('/account/orders');
       return {
         ok: true,

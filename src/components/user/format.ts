@@ -38,3 +38,37 @@ export function compactCount(value: number): string {
   const k = Math.floor(value / 100) / 10;
   return `${Number.isInteger(k) ? k.toFixed(0) : k.toFixed(1)}k`;
 }
+
+function partsVN(iso: string) {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return null;
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Ho_Chi_Minh',
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(date);
+  const get = (type: Intl.DateTimeFormatPartTypes) => parts.find((p) => p.type === type)?.value ?? '';
+  return { day: get('day'), month: get('month'), year: get('year'), time: `${get('hour')}:${get('minute')}` };
+}
+
+/** "30/11/2026" theo giờ Việt Nam. */
+export function formatDateVN(iso: string): string {
+  const p = partsVN(iso);
+  return p ? `${p.day}/${p.month}/${p.year}` : '';
+}
+
+/** "30/11/2026 - 14:05" (Figma: "Đặt ngày: 30/11/2026 - 14:05"). */
+export function formatDateTimeVN(iso: string): string {
+  const p = partsVN(iso);
+  return p ? `${p.day}/${p.month}/${p.year} - ${p.time}` : '';
+}
+
+/** "14:05 - 30/11/2026" (Figma: mốc thời gian ở trang Theo dõi đơn hàng). */
+export function formatTimeDateVN(iso: string): string {
+  const p = partsVN(iso);
+  return p ? `${p.time} - ${p.day}/${p.month}/${p.year}` : '';
+}
