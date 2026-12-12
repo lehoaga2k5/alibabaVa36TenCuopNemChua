@@ -11,6 +11,7 @@
     "db:push": "drizzle-kit push",
     "db:seed": "tsx src/db/seed.ts",
     "db:setup": "npm run db:push && npm run db:seed",
+    "db:doi-ten": "tsx src/db/doi-ten-tieng-viet.ts",
     "db:reset": "node -e \"const fs=require('fs'); ['data/nemchua36.db','data/nemchua36.db-wal','data/nemchua36.db-shm'].forEach(f=>fs.existsSync(f)&&fs.unlinkSync(f));\" && npm run db:setup"
   },
   "dependencies": {
