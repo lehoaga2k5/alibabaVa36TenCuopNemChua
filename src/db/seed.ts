@@ -1,4 +1,5 @@
 import bcrypt from 'bcryptjs';
+import { addDemoReviews } from './danh-gia-mau';
 import { db } from './index';
 import {
   categories,
@@ -832,7 +833,7 @@ async function seed() {
         'Nem rất ngon, vị chua vừa, giòn dai sần sật, đóng gói lá chuối tươi sạch sẽ. Sẽ ủng hộ cửa hàng dài dài!',
       adminReply: 'Nem Chua 36 cảm ơn chị Minh Anh đã tin tưởng ủng hộ đặc sản quê mình ạ!',
       status: 'replied',
-      isFeaturedHome: true,
+      isFeaturedHome: false,
       createdAt: '2026-11-30T09:00:00.000Z',
     },
     {
@@ -843,7 +844,7 @@ async function seed() {
       comment: 'Đúng chuẩn nem Thanh Hóa, giao ra Hà Nội nhanh và vẫn giữ lạnh rất tốt.',
       adminReply: 'Dạ cảm ơn anh Long nhiều ạ!',
       status: 'replied',
-      isFeaturedHome: true,
+      isFeaturedHome: false,
       createdAt: '2026-12-01T14:20:00.000Z',
     },
     {
@@ -854,10 +855,13 @@ async function seed() {
       comment: 'Mua combo rất tiện và tiết kiệm, gia đình ai cũng khen ngon. Mong shop giao sớm hơn buổi sáng.',
       adminReply: null,
       status: 'pending',
-      isFeaturedHome: true,
+      isFeaturedHome: false,
       createdAt: '2026-12-03T18:10:00.000Z',
     },
   ]);
+
+  // 8b. Khách hàng có ảnh đại diện, đánh giá có ảnh, lượt Hữu ích, phản hồi (Figma) — xem danh-gia-mau.ts
+  await addDemoReviews(db, defaultPassHash);
 
   // 9. Seed Sample Chat & CMS Configs
   await db.insert(chatMessages).values([

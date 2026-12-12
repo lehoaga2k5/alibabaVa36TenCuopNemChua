@@ -18,6 +18,7 @@ import { ProductBuyBox } from '@/components/user/product-buy-box';
 import { ProductCard } from '@/components/user/product-card';
 import { ProductGallery } from '@/components/user/product-gallery';
 import { ProductReviews } from '@/components/user/product-reviews';
+import { getCurrentCustomer } from '@/actions/user/session';
 
 type Params = Promise<{ slug: string }>;
 
@@ -30,10 +31,12 @@ export default async function UserProductDetailPage({ params }: { params: Params
   const product = await getActiveProductBySlug((await params).slug);
   if (!product) notFound();
 
+  const customer = await getCurrentCustomer();
   const [reviews, related] = await Promise.all([
-    getProductReviews(product.id),
+    getProductReviews(product.id, customer?.id ?? null),
     getRelatedProducts(product),
   ]);
+  const loginHref = `/login?next=${encodeURIComponent(`/products/${product.slug}#danh-gia`)}`;
   const percent = discountPercent(product.price, product.originalPrice);
   const maxQuantity = Math.min(Math.max(product.stock, 0), 99);
 
@@ -163,7 +166,7 @@ export default async function UserProductDetailPage({ params }: { params: Params
 
       <section className={`${CONTAINER} pt-[35px]`} id="danh-gia">
         <h2 className="text-[26px] md:text-[31px] leading-[49px] font-bold text-primary xl:pl-1">Đánh giá từ khách hàng</h2>
-        <ProductReviews reviews={reviews} />
+        <ProductReviews reviews={reviews} isLoggedIn={customer !== null} loginHref={loginHref} />
       </section>
 
       {related.length > 0 && (

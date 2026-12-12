@@ -8,6 +8,7 @@
 
 import { and, eq } from 'drizzle-orm';
 import { db, reviews } from '@/db';
+import { parseReviewImages } from '@/components/user/review-rules';
 import type { OrderView } from './order-queries';
 
 export interface ExistingReview {
@@ -15,6 +16,7 @@ export interface ExistingReview {
   comment: string;
   adminReply: string | null;
   createdAt: string;
+  images: string[];
 }
 
 export interface ReviewTarget {
@@ -77,6 +79,7 @@ export async function getReviewTargets(order: OrderView, userId: number): Promis
         comment: row.comment,
         adminReply: row.adminReply,
         createdAt: row.createdAt,
+        images: parseReviewImages(row.imagesJson),
       };
     }
   }

@@ -7,12 +7,22 @@
 //
 // Cách tìm tên cũ: trước đây tên trong database luôn là tên trong code viết dạng snake_case,
 // ví dụ bảng `orderStatusLogs` là `order_status_logs`, cột `fullName` là `full_name`.
+//
+// Bảng/cột thêm SAU lần đổi tên (database cũ chưa có) được bỏ qua ở đây;
+// chạy `npm run db:push` sau lệnh này để tạo chúng.
 import { createClient } from '@libsql/client';
 import { getTableColumns, is } from 'drizzle-orm';
 import { getTableConfig, SQLiteTable } from 'drizzle-orm/sqlite-core';
 import * as schema from './schema';
 
 const client = createClient({ url: process.env.DATABASE_URL || 'file:./data/nemchua36.db' });
+
+/** Thêm sau lần đổi tên: không có trong database cũ, db:push sẽ tạo. */
+const ADDED_LATER_TABLES = new Set(['luot_huu_ich_danh_gia', 'phan_hoi_danh_gia']);
+const ADDED_LATER_COLUMNS: Record<string, string[]> = {
+  nguoi_dung: ['anh_dai_dien'],
+  danh_gia: ['anh_danh_gia'],
+};
 
 function toSnakeCase(name: string) {
   return name.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
@@ -46,6 +56,7 @@ async function main() {
       alreadyDone++;
       continue;
     }
+    if (ADDED_LATER_TABLES.has(newTable)) continue;
     if (!(await tableExists(oldTable))) {
       throw new Error(`Không thấy bảng "${oldTable}" hay "${newTable}". Database này có đúng của dự án không?`);
     }
@@ -55,6 +66,7 @@ async function main() {
 
     for (const [codeColumn, column] of Object.entries(getTableColumns(table))) {
       const oldColumn = toSnakeCase(codeColumn);
+      if (ADDED_LATER_COLUMNS[newTable]?.includes(column.name) && !oldColumns.includes(oldColumn)) continue;
       if (!oldColumns.includes(oldColumn)) {
         throw new Error(`Bảng "${oldTable}" thiếu cột "${oldColumn}". Dừng lại, chưa đổi gì.`);
       }

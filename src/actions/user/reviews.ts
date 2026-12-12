@@ -8,8 +8,15 @@
 import { and, eq } from 'drizzle-orm';
 import { revalidatePath } from 'next/cache';
 import { db, reviews } from '@/db';
-import { buildReviewComment, QUICK_TAGS, REVIEW_MAX_LENGTH } from '@/components/user/review-rules';
+import {
+  buildReviewComment,
+  isOwnReviewPhoto,
+  QUICK_TAGS,
+  REVIEW_MAX_LENGTH,
+  REVIEW_PHOTO_MAX,
+} from '@/components/user/review-rules';
 import { findOrderByCode } from './order-queries';
+import { reviewPhotoExists } from './review-photo-store';
 import { getReviewTargets } from './review-queries';
 import { getCurrentCustomer } from './session';
 
@@ -18,6 +25,8 @@ export interface ReviewEntryInput {
   rating: number;
   tags: string[];
   comment: string;
+  /** Ảnh đã tải lên qua /danh-gia/anh (đường dẫn /uploads/danh-gia/...). */
+  images?: string[];
 }
 
 export interface ReviewResult {
@@ -69,6 +78,17 @@ export async function submitReviewsAction(rawCode: unknown, rawEntries: unknown)
       productErrors[productId] = `Cảm nhận tối đa ${REVIEW_MAX_LENGTH} ký tự.`;
       continue;
     }
+    const rawImages: unknown[] = Array.isArray(entry.images) ? entry.images : [];
+    if (rawImages.length > REVIEW_PHOTO_MAX) {
+      productErrors[productId] = `Tối đa ${REVIEW_PHOTO_MAX} ảnh cho mỗi sản phẩm.`;
+      continue;
+    }
+    const images = [...new Set(rawImages.filter((url) => isOwnReviewPhoto(url, customer.id)))];
+    const missing = await Promise.all(images.map(async (url) => !(await reviewPhotoExists(url))));
+    if (images.length !== rawImages.length || missing.some(Boolean)) {
+      productErrors[productId] = 'Có ảnh chưa tải lên xong hoặc không hợp lệ. Vui lòng xóa ảnh đó và thêm lại.';
+      continue;
+    }
     rows.push({
       productId,
       userId: customer.id,
@@ -78,6 +98,7 @@ export async function submitReviewsAction(rawCode: unknown, rawEntries: unknown)
       status: 'pending',
       isFeaturedHome: false,
       createdAt: now,
+      imagesJson: JSON.stringify(images),
     });
     open.delete(productId); // chống gửi trùng một sản phẩm trong cùng lần gửi
   }

@@ -1,8 +1,22 @@
 import { and, asc, desc, eq, inArray, ne, sql } from 'drizzle-orm';
-import { categories, comboItems, combos, db, orderItems, orders, products, reviews, users, vouchers } from '@/db';
+import {
+  categories,
+  comboItems,
+  combos,
+  db,
+  orderItems,
+  orders,
+  products,
+  reviewHelpfuls,
+  reviewReplies,
+  reviews,
+  users,
+  vouchers,
+} from '@/db';
 import type { Product } from '@/db';
 import { todayIsoVN } from '@/components/user/format';
 import { toSearchKey, type CatalogSort } from '@/components/user/catalog-options';
+import { parseReviewImages } from '@/components/user/review-rules';
 
 /** Dữ liệu đọc cho Storefront. Chỉ hiển thị sản phẩm/combo đang bán (status = 'active'). */
 
@@ -151,30 +165,35 @@ export async function getActiveCombos(): Promise<ComboSummary[]> {
 }
 
 /** Đánh giá hiển thị ở Trang chủ: ưu tiên các đánh giá ADMIN đánh dấu "nổi bật". */
-export async function getHomeTestimonials() {
-  const base = db
-    .select({
-      id: reviews.id,
-      rating: reviews.rating,
-      comment: reviews.comment,
-      customerName: users.fullName,
-    })
-    .from(reviews)
-    .innerJoin(users, eq(reviews.userId, users.id));
+export interface HomeTestimonial {
+  id: number;
+  rating: number;
+  comment: string;
+  customerName: string;
+  customerAvatar: string;
+}
 
-  const featured = await base
+/** Đánh giá ADMIN chọn "Hiện trang chủ"; chưa chọn cái nào thì lấy các đánh giá 4–5 sao mới nhất. */
+export async function getHomeTestimonials(): Promise<HomeTestimonial[]> {
+  const columns = {
+    id: reviews.id,
+    rating: reviews.rating,
+    comment: reviews.comment,
+    customerName: users.fullName,
+    customerAvatar: users.avatarUrl,
+  };
+
+  const featured = await db
+    .select(columns)
+    .from(reviews)
+    .innerJoin(users, eq(reviews.userId, users.id))
     .where(eq(reviews.isFeaturedHome, true))
-    .orderBy(desc(reviews.createdAt))
+    .orderBy(asc(reviews.createdAt))
     .limit(8);
   if (featured.length > 0) return featured;
 
   return db
-    .select({
-      id: reviews.id,
-      rating: reviews.rating,
-      comment: reviews.comment,
-      customerName: users.fullName,
-    })
+    .select(columns)
     .from(reviews)
     .innerJoin(users, eq(reviews.userId, users.id))
     .where(sql`${reviews.rating} >= 4`)
@@ -237,6 +256,14 @@ export function sortCombos(list: ComboSummary[], sort: CatalogSort): ComboSummar
 
 /* ---------- Trang chi tiết sản phẩm ---------- */
 
+export interface ReviewReplyView {
+  id: number;
+  content: string;
+  createdAt: string;
+  authorName: string;
+  authorAvatar: string;
+}
+
 export interface PublicReview {
   id: number;
   rating: number;
@@ -244,22 +271,77 @@ export interface PublicReview {
   adminReply: string | null;
   createdAt: string;
   customerName: string;
+  customerAvatar: string;
+  /** Ảnh khách gửi kèm (cột anh_danh_gia). */
+  images: string[];
+  helpfulCount: number;
+  /** Người đang xem đã bấm "Hữu ích" cho đánh giá này chưa. */
+  helpedByViewer: boolean;
+  /** Đánh giá do chính người đang xem viết (không tự bấm Hữu ích cho mình). */
+  writtenByViewer: boolean;
+  replies: ReviewReplyView[];
 }
 
-export async function getProductReviews(productId: number): Promise<PublicReview[]> {
-  return db
+/** Đánh giá của một sản phẩm, kèm lượt Hữu ích và phản hồi. viewerId = khách đang đăng nhập (nếu có). */
+export async function getProductReviews(productId: number, viewerId: number | null = null): Promise<PublicReview[]> {
+  const rows = await db
     .select({
       id: reviews.id,
+      userId: reviews.userId,
       rating: reviews.rating,
       comment: reviews.comment,
       adminReply: reviews.adminReply,
       createdAt: reviews.createdAt,
+      imagesJson: reviews.imagesJson,
       customerName: users.fullName,
+      customerAvatar: users.avatarUrl,
     })
     .from(reviews)
     .innerJoin(users, eq(reviews.userId, users.id))
     .where(eq(reviews.productId, productId))
     .orderBy(desc(reviews.createdAt));
+  if (rows.length === 0) return [];
+
+  const ids = rows.map((r) => r.id);
+  const [votes, replies] = await Promise.all([
+    db
+      .select({ reviewId: reviewHelpfuls.reviewId, userId: reviewHelpfuls.userId })
+      .from(reviewHelpfuls)
+      .where(inArray(reviewHelpfuls.reviewId, ids)),
+    db
+      .select({
+        id: reviewReplies.id,
+        reviewId: reviewReplies.reviewId,
+        content: reviewReplies.content,
+        createdAt: reviewReplies.createdAt,
+        authorName: users.fullName,
+        authorAvatar: users.avatarUrl,
+      })
+      .from(reviewReplies)
+      .innerJoin(users, eq(reviewReplies.userId, users.id))
+      .where(inArray(reviewReplies.reviewId, ids))
+      .orderBy(asc(reviewReplies.createdAt)),
+  ]);
+
+  return rows.map(({ userId, imagesJson, ...review }) => {
+    const reviewVotes = votes.filter((v) => v.reviewId === review.id);
+    return {
+      ...review,
+      images: parseReviewImages(imagesJson),
+      helpfulCount: reviewVotes.length,
+      helpedByViewer: viewerId !== null && reviewVotes.some((v) => v.userId === viewerId),
+      writtenByViewer: viewerId !== null && userId === viewerId,
+      replies: replies
+        .filter((r) => r.reviewId === review.id)
+        .map((r) => ({
+          id: r.id,
+          content: r.content,
+          createdAt: r.createdAt,
+          authorName: r.authorName,
+          authorAvatar: r.authorAvatar,
+        })),
+    };
+  });
 }
 
 /** Ảnh chính + các ảnh phụ trong galleryJson (bỏ trùng, bỏ giá trị không hợp lệ). */

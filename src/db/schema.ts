@@ -1,4 +1,4 @@
-import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
+import { integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
 
 // Cách đọc file này:
 // - Tên bên trái (tiếng Anh, ví dụ `fullName`) là tên dùng trong code TypeScript.
@@ -18,6 +18,7 @@ export const users = sqliteTable('nguoi_dung', {
   role: text('vai_tro', { enum: ['customer', 'admin'] }).notNull().default('customer'),
   tier: text('hang_thanh_vien', { enum: ['new', 'loyal', 'vip'] }).notNull().default('new'),
   createdAt: text('ngay_tao').notNull(),
+  avatarUrl: text('anh_dai_dien').notNull().default(''), // Đường dẫn ảnh đại diện, rỗng = dùng chữ cái đầu tên
 });
 
 // 2. Danh mục sản phẩm (Ăn liền, Chế biến, Combo...)
@@ -217,6 +218,36 @@ export const reviews = sqliteTable('danh_gia', {
   status: text('trang_thai', { enum: ['pending', 'replied'] }).notNull().default('pending'),
   isFeaturedHome: integer('hien_trang_chu', { mode: 'boolean' }).notNull().default(false),
   createdAt: text('ngay_tao').notNull(),
+  imagesJson: text('anh_danh_gia').notNull().default('[]'), // Mảng JSON đường dẫn ảnh khách gửi kèm
+});
+
+// 13b. Lượt bấm "Hữu ích" cho một đánh giá (mỗi tài khoản một lượt cho mỗi đánh giá)
+export const reviewHelpfuls = sqliteTable(
+  'luot_huu_ich_danh_gia',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    reviewId: integer('id_danh_gia')
+      .notNull()
+      .references(() => reviews.id, { onDelete: 'cascade' }),
+    userId: integer('id_nguoi_dung')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    createdAt: text('ngay_tao').notNull(),
+  },
+  (table) => [uniqueIndex('luot_huu_ich_danh_gia_moi_nguoi_mot_lan').on(table.reviewId, table.userId)]
+);
+
+// 13c. Phản hồi của khách hàng dưới một đánh giá (phản hồi của shop vẫn nằm ở cột phan_hoi_cua_shop)
+export const reviewReplies = sqliteTable('phan_hoi_danh_gia', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  reviewId: integer('id_danh_gia')
+    .notNull()
+    .references(() => reviews.id, { onDelete: 'cascade' }),
+  userId: integer('id_nguoi_dung')
+    .notNull()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  content: text('noi_dung').notNull(),
+  createdAt: text('ngay_tao').notNull(),
 });
 
 // 14. Tin nhắn Chat tư vấn
@@ -247,3 +278,5 @@ export type Promotion = typeof promotions.$inferSelect;
 export type Order = typeof orders.$inferSelect;
 export type OrderItem = typeof orderItems.$inferSelect;
 export type Review = typeof reviews.$inferSelect;
+export type ReviewHelpful = typeof reviewHelpfuls.$inferSelect;
+export type ReviewReply = typeof reviewReplies.$inferSelect;

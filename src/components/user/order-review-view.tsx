@@ -2,8 +2,9 @@
 
 /**
  * Đánh giá sản phẩm trong đơn đã giao — Figma 657:7377 (nội dung 657:7387).
- * Không làm phần "Ảnh thực tế" và nút "Hiển thị tên / ẩn danh" vì bảng reviews chưa có cột lưu
- * (đã ghi trong docs/USER_DEVELOPMENT_STATUS.md để bàn với ADMIN).
+ * "Ảnh thực tế" (657:7403 / 657:7462): ảnh được thu nhỏ và bỏ thông tin vị trí ngay trên trình duyệt,
+ * tải lên /danh-gia/anh rồi gắn vào đánh giá khi bấm Gửi (cột danh_gia.anh_danh_gia).
+ * Chưa làm nút "Hiển thị tên / ẩn danh" vì bảng reviews chưa có cột lưu.
  */
 
 import { useRouter } from 'next/navigation';
@@ -11,16 +12,180 @@ import { useRef, useState } from 'react';
 import type { ReviewTarget } from '@/actions/user/review-queries';
 import { submitReviewsAction } from '@/actions/user/reviews';
 import { formatDateTimeVN, formatDateVN } from './format';
-import { QUICK_TAGS, RATING_LABEL, REVIEW_MAX_LENGTH, type QuickTag } from './review-rules';
+import {
+  QUICK_TAGS,
+  RATING_LABEL,
+  REVIEW_MAX_LENGTH,
+  REVIEW_PHOTO_MAX,
+  REVIEW_PHOTO_MAX_BYTES,
+  REVIEW_PHOTO_UPLOAD_URL,
+  type QuickTag,
+} from './review-rules';
 import { ReviewSuccessDialog } from './review-success-dialog';
 
 interface Draft {
   rating: number;
   tags: QuickTag[];
   comment: string;
+  /** Ảnh đã tải lên xong (đường dẫn /uploads/danh-gia/...). */
+  photos: string[];
 }
 
-const EMPTY_DRAFT: Draft = { rating: 0, tags: [], comment: '' };
+const EMPTY_DRAFT: Draft = { rating: 0, tags: [], comment: '', photos: [] };
+
+/**
+ * Thu nhỏ ảnh còn cạnh dài tối đa 1600px và lưu lại dạng JPG.
+ * Vẽ lại qua canvas nên thông tin đi kèm ảnh (vị trí GPS, máy chụp) không bị gửi lên.
+ */
+async function prepareReviewPhoto(file: File): Promise<Blob> {
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+  canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+  const context = canvas.getContext('2d');
+  if (!context) throw new Error('canvas');
+  context.fillStyle = '#ffffff';
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+  return new Promise((resolve, reject) =>
+    canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('encode'))), 'image/jpeg', 0.86)
+  );
+}
+
+async function uploadReviewPhoto(file: File): Promise<string> {
+  let blob: Blob;
+  try {
+    blob = await prepareReviewPhoto(file);
+  } catch {
+    throw new Error(`Không mở được ảnh "${file.name}". Vui lòng chọn ảnh JPG, PNG hoặc WebP.`);
+  }
+  if (blob.size > REVIEW_PHOTO_MAX_BYTES) throw new Error(`Ảnh "${file.name}" lớn hơn 5MB.`);
+
+  const body = new FormData();
+  body.append('photo', blob, 'anh-danh-gia.jpg');
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 30_000);
+  try {
+    const response = await fetch(REVIEW_PHOTO_UPLOAD_URL, { method: 'POST', body, signal: controller.signal });
+    const data = (await response.json().catch(() => null)) as { ok?: boolean; url?: string; message?: string } | null;
+    if (!response.ok || !data?.ok || !data.url) throw new Error(data?.message ?? 'Không tải được ảnh lên.');
+    return data.url;
+  } catch (error) {
+    if (error instanceof Error && error.name !== 'AbortError' && error.message !== 'Failed to fetch') throw error;
+    throw new Error('Không tải được ảnh lên. Vui lòng kiểm tra kết nối mạng rồi thử lại.');
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** Ô "Ảnh thực tế" — Figma 657:7403 (đã có ảnh) và 657:7462 (chưa có ảnh). */
+function PhotosField({
+  productName,
+  photos,
+  onChange,
+}: {
+  productName: string;
+  photos: string[];
+  onChange: (update: (draft: Draft) => Draft) => void;
+}) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [uploading, setUploading] = useState(0);
+  const [error, setError] = useState('');
+  const slotsLeft = REVIEW_PHOTO_MAX - photos.length - uploading;
+
+  async function addFiles(files: FileList | null) {
+    if (!files || files.length === 0) return;
+    const picked = Array.from(files).slice(0, Math.max(0, slotsLeft));
+    setError(files.length > picked.length ? `Chỉ thêm được tối đa ${REVIEW_PHOTO_MAX} ảnh.` : '');
+    setUploading((n) => n + picked.length);
+    for (const file of picked) {
+      try {
+        const url = await uploadReviewPhoto(file);
+        onChange((d) => ({ ...d, photos: [...d.photos, url].slice(0, REVIEW_PHOTO_MAX) }));
+      } catch (uploadError) {
+        setError(uploadError instanceof Error ? uploadError.message : 'Không tải được ảnh lên.');
+      } finally {
+        setUploading((n) => n - 1);
+      }
+    }
+  }
+
+  const openPicker = () => inputRef.current?.click();
+
+  return (
+    <div className="pt-3 lg:pt-0 lg:pl-[3.4px]">
+      <p className="h-[23.1px] text-[12.5px] leading-[17px] text-[#2C2D2C]">
+        <b className="font-semibold">Ảnh thực tế</b> (tối đa {REVIEW_PHOTO_MAX} ảnh)
+      </p>
+      <input
+        ref={inputRef}
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        multiple
+        hidden
+        aria-label={`Thêm ảnh thực tế cho ${productName}`}
+        onChange={(event) => {
+          void addFiles(event.target.files);
+          event.target.value = '';
+        }}
+      />
+      {photos.length === 0 && uploading === 0 ? (
+        <button
+          type="button"
+          onClick={openPicker}
+          className="flex h-[88px] w-full max-w-[320px] flex-col items-center rounded-lg border border-dashed border-[#9CC49B] bg-[#F5F9EE] pt-[5.5px] hover:bg-[#EDF4E0] focus-visible:outline-2 focus-visible:outline-primary-focus"
+        >
+          <img src="/images/user/rv-camera.svg" alt="" className="size-9" />
+          <span className="text-[13.5px] leading-5 font-bold text-[#144F1E]">Thêm ảnh</span>
+          <span className="text-[10.7px] leading-[14px] text-[#6F726E]">(Tối đa {REVIEW_PHOTO_MAX} ảnh, mỗi ảnh ≤ 5MB)</span>
+        </button>
+      ) : (
+        <ul className="flex flex-wrap gap-[12.5px] pt-1">
+          {photos.map((url, index) => (
+            <li key={url} className="relative h-[76px] w-[95px] shrink-0">
+              <img src={url} alt={`Ảnh ${index + 1} của ${productName}`} className="size-full rounded-[10px] object-cover" />
+              <button
+                type="button"
+                onClick={() => onChange((d) => ({ ...d, photos: d.photos.filter((p) => p !== url) }))}
+                aria-label={`Xóa ảnh ${index + 1}`}
+                className="absolute -top-[3px] left-[75.5px] grid size-[22px] place-items-center rounded-full bg-white drop-shadow-[0px_1px_1.5px_#0000002e] hover:bg-[#F3F3F3] focus-visible:outline-2 focus-visible:outline-primary-focus"
+              >
+                <img src="/images/user/rv-photo-remove.svg" alt="" className="size-[14px]" />
+              </button>
+            </li>
+          ))}
+          {Array.from({ length: uploading }, (_, i) => (
+            <li
+              key={`dang-tai-${i}`}
+              className="grid h-[76px] w-[95px] shrink-0 place-items-center rounded-[10px] bg-[#EEF3E4] text-[11.2px] text-[#2E7A3A]"
+            >
+              Đang tải...
+            </li>
+          ))}
+          {slotsLeft > 0 && (
+            <li>
+              <button
+                type="button"
+                onClick={openPicker}
+                className="flex h-[77px] w-[90px] flex-col items-center justify-center gap-px rounded-lg border border-dashed border-[#9CC49B] bg-[#F3F8EA] pb-1.5 hover:bg-[#EAF2DC] focus-visible:outline-2 focus-visible:outline-primary-focus"
+              >
+                <img src="/images/user/rv-photo-add.svg" alt="" className="size-[30px]" />
+                <span className="text-[11.2px] leading-[15px] font-medium text-[#2E7A3A]">Thêm ảnh</span>
+              </button>
+            </li>
+          )}
+        </ul>
+      )}
+      {error && (
+        <p role="alert" className="mt-1.5 max-w-[320px] text-[11.6px] leading-4 text-[#D44300]">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
 
 const TAG_ICON: Record<QuickTag, string> = {
   Ngon: '/images/user/rv-thumbs-up.svg',
@@ -115,6 +280,15 @@ function ReviewedCard({ target, reviewerName }: { target: ReviewTarget; reviewer
           </span>
         </div>
         {review.comment && <p className="text-[13.6px] leading-5 whitespace-pre-line text-[#434243]">{review.comment}</p>}
+        {review.images.length > 0 && (
+          <ul className="flex flex-wrap gap-2">
+            {review.images.map((url, index) => (
+              <li key={url}>
+                <img src={url} alt={`Ảnh ${index + 1} bạn gửi`} className="h-[64px] w-[80px] rounded-lg object-cover" />
+              </li>
+            ))}
+          </ul>
+        )}
         <p className="flex items-center gap-[5px] text-[11.6px] text-[#636363]">
           <img src="/images/user/rv-user.svg" alt="" className="size-[22.5px]" />
           Đánh giá bởi <b className="font-semibold text-[#24502A]">{reviewerName}</b>
@@ -151,6 +325,7 @@ function ReviewFormCard({
     <article className={`${CARD} flex flex-col gap-4 p-4 lg:flex-row lg:gap-0 lg:pt-0 lg:pr-4 lg:pb-[14px] lg:pl-4`}>
       <div className="lg:pt-4">
         <ProductInfo target={target} />
+        <PhotosField productName={target.name} photos={draft.photos} onChange={onChange} />
       </div>
       <div className="flex min-w-0 flex-1 flex-col lg:pt-[10.4px]">
         <div className="pb-[15.5px] lg:pl-[20.8px]">
@@ -322,7 +497,7 @@ export function OrderReviewView({
     const entries = open
       .map((target) => ({ target, draft: draftOf(target.productId) }))
       .filter(({ target, draft }) => {
-        const touched = draft.tags.length > 0 || draft.comment.trim() !== '';
+        const touched = draft.tags.length > 0 || draft.comment.trim() !== '' || draft.photos.length > 0;
         if (!draft.rating && touched) nextErrors[target.productId] = 'Vui lòng chọn số sao để đánh giá sản phẩm này.';
         return draft.rating > 0;
       });
@@ -347,6 +522,7 @@ export function OrderReviewView({
           rating: draft.rating,
           tags: draft.tags,
           comment: draft.comment,
+          images: draft.photos,
         }))
       );
       if (result.ok) {
