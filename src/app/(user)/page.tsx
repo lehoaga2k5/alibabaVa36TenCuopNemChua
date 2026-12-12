@@ -113,7 +113,7 @@ export default async function UserHomePage() {
       )}
 
       {blocks.combos.enabled && comboList.length > 0 && (
-        <section id="tin-tuc" className={`${CONTAINER} mt-[72px] scroll-mt-6`}>
+        <section id="tin-tuc" className={`${CONTAINER} mt-[72px] scroll-mt-28`}>
           <div className="relative rounded-[32px] bg-[#FBF2E4] flex flex-col lg:flex-row lg:items-center gap-6 lg:gap-0 overflow-hidden">
             <div className="relative w-full lg:w-[362px] h-[280px] shrink-0">
               <img

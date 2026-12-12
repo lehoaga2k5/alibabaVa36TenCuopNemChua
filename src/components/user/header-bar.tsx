@@ -25,9 +25,21 @@ function isActive(pathname: string, href: string): boolean {
 export function HeaderBar({ customer }: { customer: { fullName: string; email: string } | null }) {
   const pathname = usePathname();
   const { totalQuantity, openCart } = useCart();
+  // Thanh điều hướng dính ở mép trên khi cuộn; có bóng mờ nhẹ để tách khỏi nội dung bên dưới.
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const update = () => setScrolled(window.scrollY > 4);
+    update();
+    window.addEventListener('scroll', update, { passive: true });
+    return () => window.removeEventListener('scroll', update);
+  }, []);
 
   return (
-    <header className="relative z-30 bg-[#FBF5EA]">
+    <header
+      className={`sticky top-0 z-40 bg-[#FBF5EA] transition-shadow duration-200 ${
+        scrolled ? 'shadow-[0_4px_16px_rgba(66,51,33,0.10)]' : ''
+      }`}
+    >
       <div className={`${CONTAINER} h-24 flex items-center justify-between gap-4 xl:gap-6`}>
         <Link href="/" className="flex items-center gap-2 shrink-0" aria-label="Nem Chua 36 – Trang chủ">
           <span className="relative block w-[76px] h-12">

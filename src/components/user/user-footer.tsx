@@ -26,7 +26,7 @@ export async function UserFooter() {
   return (
     <footer
       id="ve-chung-toi"
-      className="relative overflow-hidden bg-[#FDF7ED] shadow-[4px_0_67px_rgba(0,0,0,0.05)]"
+      className="relative scroll-mt-24 overflow-hidden bg-[#FDF7ED] shadow-[4px_0_67px_rgba(0,0,0,0.05)]"
     >
       <div className="mx-auto max-w-[1440px] px-4 md:px-8 xl:px-16 pt-[54px] pb-[120px] flex flex-col lg:flex-row items-center lg:items-center justify-between gap-10">
         <div className="w-full max-w-[410px] p-[10px] flex flex-col items-center gap-[13px]">

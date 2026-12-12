@@ -25,7 +25,8 @@ export default async function UserLoginPage({ searchParams }: { searchParams: Se
   const settings = await getStoreSettings();
 
   return (
-    <div className="px-4 md:px-8 pt-[18px] pb-20 xl:pb-[114px]">
+    // Figma 517:3134: không có thanh điều hướng, khung cách mép trên 114px, mép dưới 115px.
+    <div className="px-4 md:px-8 py-10 xl:pt-[114px] xl:pb-[115px]">
       <div className="mx-auto flex max-w-[1252px] items-center justify-center xl:min-h-[796px] xl:justify-between">
         <AuthShowcase />
         <LoginForm nextPath={nextPath} hotline={settings.phone} />

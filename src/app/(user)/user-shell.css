@@ -1,0 +1,12 @@
+/*
+ * Chữ bị cắt bớt (truncate, line-clamp) dùng overflow: hidden, nên phần chân chữ (g, y, p, ụ)
+ * và dấu phía trên (Ả, Ẩ) bị xén khi line-height sát cỡ chữ. Cho thêm một chút chỗ trên/dưới
+ * rồi trừ lại bằng margin âm để bố cục giữ nguyên như Figma.
+ * :where() giữ độ ưu tiên bằng 0: lớp padding riêng của từng chỗ (nếu có) vẫn được ưu tiên.
+ */
+@layer utilities {
+  :where(.user-shell) :where(.truncate, [class*='line-clamp-']) {
+    padding-block: 0.15em;
+    margin-block: -0.15em;
+  }
+}

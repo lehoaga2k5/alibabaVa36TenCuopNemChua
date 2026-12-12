@@ -4,10 +4,12 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { isAuthPage } from './site-chrome';
 
 export function ChatFloatButton() {
   const pathname = usePathname();
-  if (pathname.startsWith('/chat')) return null;
+  // Trang Chat đã là khung chat; Đăng nhập/Đăng ký trong Figma không có nút này.
+  if (pathname.startsWith('/chat') || isAuthPage(pathname)) return null;
 
   return (
     <Link

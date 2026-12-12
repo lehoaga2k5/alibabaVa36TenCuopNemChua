@@ -21,7 +21,8 @@ export default async function UserRegisterPage({ searchParams }: { searchParams:
   if (await getCurrentCustomer()) redirect(nextPath);
 
   return (
-    <div className="px-4 md:px-8 pt-[18px] pb-20 xl:pb-[114px]">
+    // Figma 380:2866: không có thanh điều hướng, khung cách mép trên 114px, mép dưới 115px.
+    <div className="px-4 md:px-8 py-10 xl:pt-[114px] xl:pb-[115px]">
       <div className="mx-auto flex max-w-[678px] overflow-hidden rounded-[36px] bg-[#FDF9F3] shadow-[0px_6px_22px_0px_#59361A14] xl:min-h-[796px] xl:max-w-[1252px] xl:items-stretch">
         <AuthShowcase />
         <RegisterForm nextPath={nextPath} />
