@@ -7,7 +7,8 @@
  */
 
 import Link from 'next/link';
-import { ArrowRight, UserRound } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
+import type { CSSProperties } from 'react';
 import {
   findUsableVoucher,
   getActiveCombos,
@@ -15,6 +16,7 @@ import {
   getHomeTestimonials,
 } from '@/actions/user/catalog';
 import { getHomeBlocks } from '@/actions/user/site-content';
+import { Avatar } from '@/components/user/avatar';
 import { ComboCard } from '@/components/user/combo-card';
 import { CONTAINER } from '@/components/user/format';
 import { ProductCard } from '@/components/user/product-card';
@@ -32,6 +34,11 @@ export default async function UserHomePage() {
   const voucher = await findUsableVoucher(blocks.combos.voucherHighlight);
   const bestSellers = activeProducts.filter((p) => p.isBestSeller).slice(0, 4);
   const specialties = activeProducts.filter((p) => p.isSpecialty).slice(0, 4);
+  // Dải chạy ngang cần ít nhất 4 thẻ cho mỗi vòng để lấp kín màn hình: thiếu thì lặp lại.
+  const testimonialLoop =
+    testimonials.length === 0
+      ? []
+      : Array.from({ length: Math.max(4, testimonials.length) }, (_, i) => testimonials[i % testimonials.length]);
   const { banner } = blocks;
 
   return (
@@ -175,30 +182,36 @@ export default async function UserHomePage() {
             </h2>
             <p className="mt-1 text-base leading-6 text-muted">{blocks.testimonials.subtitle}</p>
           </div>
-          <div className="mt-8 mx-auto max-w-[1440px] pl-4 md:pl-8 xl:pl-16">
-            <ul className="flex gap-6 overflow-x-auto snap-x pr-4 [scrollbar-width:none]">
-              {testimonials.map((review) => (
-                <li
-                  key={review.id}
-                  className="snap-start shrink-0 w-[85vw] max-w-[421px] bg-white rounded-2xl px-6 py-4 flex gap-[17px]"
-                >
-                  <span className="grid place-items-center size-16 shrink-0 rounded-full bg-[#ECE7DF]">
-                    <UserRound className="size-10 text-[#BDB5AA] fill-[#BDB5AA]" strokeWidth={1} />
-                  </span>
-                  <div className="flex-1 min-w-0 flex flex-col gap-2">
-                    <div className="flex flex-col gap-1">
-                      <p className="text-sm leading-5 font-semibold text-ink">{review.customerName}</p>
-                      <p className="flex gap-1" aria-label={`${review.rating} trên 5 sao`}>
-                        {Array.from({ length: review.rating }, (_, i) => (
-                          <img key={i} src="/images/user/icon-star.svg" alt="" className="size-5" />
-                        ))}
-                      </p>
-                    </div>
-                    <p className="text-base leading-6 text-ink-secondary">“{review.comment}”</p>
-                  </div>
-                </li>
+          {/* Figma 243:36201: dải đánh giá chạy ngang liên tục (8 giây cho 4 thẻ), rê chuột vẫn chạy. */}
+          <div className="testimonial-marquee mt-8 mx-auto max-w-[1440px] overflow-hidden">
+            <div
+              className="testimonial-track"
+              style={{ '--marquee-duration': `${testimonialLoop.length * 2}s` } as CSSProperties}
+            >
+              {[0, 1].map((copy) => (
+                <ul key={copy} aria-hidden={copy === 1 ? true : undefined} className="testimonial-set">
+                  {testimonialLoop.map((review, index) => (
+                    <li
+                      key={`${review.id}-${index}`}
+                      className="shrink-0 w-[85vw] max-w-[421px] bg-white rounded-2xl px-6 py-4 flex gap-[17px]"
+                    >
+                      <Avatar name={review.customerName} src={review.customerAvatar} size={64} />
+                      <div className="flex-1 min-w-0 flex flex-col gap-2">
+                        <div className="flex flex-col gap-1">
+                          <p className="text-sm leading-5 font-semibold text-ink">{review.customerName}</p>
+                          <p className="flex gap-1" aria-label={`${review.rating} trên 5 sao`}>
+                            {Array.from({ length: review.rating }, (_, i) => (
+                              <img key={i} src="/images/user/icon-star.svg" alt="" className="size-5" />
+                            ))}
+                          </p>
+                        </div>
+                        <p className="text-base leading-6 text-ink-secondary">“{review.comment}”</p>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
               ))}
-            </ul>
+            </div>
           </div>
         </section>
       )}

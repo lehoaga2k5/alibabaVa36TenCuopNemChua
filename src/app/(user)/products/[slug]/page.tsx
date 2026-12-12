@@ -96,7 +96,7 @@ export default async function UserProductDetailPage({ params }: { params: Params
             )}
           </p>
 
-          <ProductBuyBox productId={product.id} name={product.name} maxQuantity={maxQuantity} />
+          <ProductBuyBox itemId={product.id} name={product.name} maxQuantity={maxQuantity} />
         </div>
       </section>
 

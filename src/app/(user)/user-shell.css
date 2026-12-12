@@ -28,3 +28,39 @@
     animation: none;
   }
 }
+
+/*
+ * Dải "Khách hàng nói gì" ở Trang chủ (Figma 243:36201): hai bản giống nhau nối đuôi,
+ * chạy sang trái đúng một bản rồi lặp lại nên không thấy chỗ nối. Rê chuột vẫn chạy (theo yêu cầu).
+ */
+@keyframes user-testimonial-marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+.testimonial-track {
+  display: flex;
+  width: max-content;
+  animation: user-testimonial-marquee var(--marquee-duration, 8s) linear infinite;
+}
+.testimonial-set {
+  display: flex;
+  gap: 24px;
+  padding-right: 24px;
+}
+/* Người dùng tắt hiệu ứng chuyển động: đứng yên, cuộn ngang bằng tay, bỏ bản lặp. */
+@media (prefers-reduced-motion: reduce) {
+  .testimonial-marquee {
+    overflow-x: auto;
+  }
+  .testimonial-track {
+    animation: none;
+    padding-left: 16px;
+  }
+  .testimonial-set[aria-hidden='true'] {
+    display: none;
+  }
+}

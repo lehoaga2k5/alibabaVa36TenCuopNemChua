@@ -201,6 +201,77 @@ export async function getHomeTestimonials(): Promise<HomeTestimonial[]> {
     .limit(8);
 }
 
+/* ---------- Trang chi tiết combo ---------- */
+
+export interface ComboPart {
+  productId: number;
+  name: string;
+  slug: string;
+  imageUrl: string;
+  weightSpec: string;
+  quantity: number;
+  price: number;
+  /** Sản phẩm đang bán (link tới trang chi tiết được). */
+  active: boolean;
+}
+
+export interface ComboDetail extends ComboSummary {
+  parts: ComboPart[];
+  /** Số combo tối đa còn mua được theo tồn kho của từng thành phần (tối đa 99). */
+  maxQuantity: number;
+}
+
+export async function getActiveComboBySlug(slug: string): Promise<ComboDetail | null> {
+  const [combo] = await db
+    .select({ id: combos.id })
+    .from(combos)
+    .where(and(eq(combos.slug, slug), eq(combos.status, 'active')))
+    .limit(1);
+  if (!combo) return null;
+
+  const summary = (await getActiveCombos()).find((c) => c.id === combo.id);
+  if (!summary) return null;
+
+  const rows = await db
+    .select({
+      productId: products.id,
+      name: products.name,
+      slug: products.slug,
+      imageUrl: products.imageUrl,
+      weightSpec: products.weightSpec,
+      quantity: comboItems.quantity,
+      price: products.price,
+      stock: products.stock,
+      status: products.status,
+    })
+    .from(comboItems)
+    .innerJoin(products, eq(comboItems.productId, products.id))
+    .where(eq(comboItems.comboId, combo.id))
+    .orderBy(asc(comboItems.id));
+
+  const maxQuantity = rows.length
+    ? Math.min(
+        99,
+        ...rows.map((r) => (r.status === 'active' && r.quantity > 0 ? Math.floor(r.stock / r.quantity) : 0))
+      )
+    : 0;
+
+  return {
+    ...summary,
+    parts: rows.map((r) => ({
+      productId: r.productId,
+      name: r.name,
+      slug: r.slug,
+      imageUrl: r.imageUrl,
+      weightSpec: r.weightSpec ?? '',
+      quantity: r.quantity,
+      price: r.price,
+      active: r.status === 'active',
+    })),
+    maxQuantity: Math.max(0, maxQuantity),
+  };
+}
+
 /** Voucher còn dùng được hôm nay (theo ngày bắt đầu/kết thúc và lượt dùng). */
 export async function findUsableVoucher(code: string) {
   const normalized = code.trim().toUpperCase();

@@ -1,32 +1,35 @@
 'use client';
 
-/** Số lượng + nút "Thêm vào giỏ" / "Mua ngay" — Figma 435:3661 và 435:3673. */
+/** Số lượng + nút "Thêm vào giỏ" / "Mua ngay" — Figma 435:3661 và 435:3673. Dùng cho cả sản phẩm và combo. */
 
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import type { CartLineKind } from '@/actions/user/cart-pricing';
 import { useCart } from './cart-provider';
 
 export function ProductBuyBox({
-  productId,
+  kind = 'product',
+  itemId,
   name,
   maxQuantity,
 }: {
-  productId: number;
+  kind?: CartLineKind;
+  itemId: number;
   name: string;
-  /** Tồn kho hiện tại (đã giới hạn tối đa 99). 0 = hết hàng. */
+  /** Số lượng còn mua được (đã giới hạn tối đa 99). 0 = hết hàng. */
   maxQuantity: number;
 }) {
   const router = useRouter();
   const { lines, addItem } = useCart();
   const [quantity, setQuantity] = useState(1);
-  const inCart = lines.find((l) => l.kind === 'product' && l.id === productId)?.quantity ?? 0;
+  const inCart = lines.find((l) => l.kind === kind && l.id === itemId)?.quantity ?? 0;
   const canAdd = Math.max(maxQuantity - inCart, 0);
   const outOfStock = maxQuantity <= 0;
   const clamp = (value: number) => Math.min(Math.max(1, value), Math.max(canAdd, 1));
 
   function addToCart(openDrawer = true): boolean {
     if (canAdd <= 0) return false;
-    addItem('product', productId, clamp(quantity), { openDrawer });
+    addItem(kind, itemId, clamp(quantity), { openDrawer });
     setQuantity(1);
     return true;
   }
@@ -65,12 +68,12 @@ export function ProductBuyBox({
 
       {outOfStock ? (
         <p className="rounded-2xl bg-danger-soft/60 px-4 py-3 text-base font-medium text-danger-dark">
-          Sản phẩm tạm hết hàng. Bạn có thể chat với cửa hàng để được báo khi có hàng.
+          {kind === 'combo' ? 'Combo' : 'Sản phẩm'} tạm hết hàng. Bạn có thể chat với cửa hàng để được báo khi có hàng.
         </p>
       ) : (
         canAdd <= 0 && (
           <p className="text-sm text-danger-dark">
-            Giỏ hàng đã có {inCart} sản phẩm — đúng bằng số lượng còn lại trong kho.
+            Giỏ hàng đã có {inCart} {kind === 'combo' ? 'combo' : 'sản phẩm'} — đúng bằng số lượng còn lại trong kho.
           </p>
         )
       )}

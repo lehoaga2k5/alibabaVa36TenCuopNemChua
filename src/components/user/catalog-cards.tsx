@@ -83,9 +83,15 @@ export function FeaturedProductCard({ product }: { product: ProductWithRating })
 export function FeaturedComboCard({ combo }: { combo: ComboSummary }) {
   return (
     <article className={`relative w-full lg:w-[644px] shrink-0 rounded-2xl overflow-hidden bg-[#9B642D] min-h-[248px] flex flex-col sm:block ${CARD_HOVER}`}>
+      {/* Phủ cả thẻ: bấm vào đâu (trừ nút giỏ hàng) cũng mở trang chi tiết combo. */}
+      <Link
+        href={`/combos/${combo.slug}`}
+        aria-label={`Xem chi tiết ${combo.name}`}
+        className="absolute inset-0 z-20 rounded-2xl focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-white"
+      />
       <img
         src={combo.imageUrl}
-        alt={combo.name}
+        alt=""
         className="relative z-10 h-[200px] sm:absolute sm:left-0 sm:top-0 sm:h-[248px] w-full sm:w-[418px] object-cover sm:rounded-tr-[113px] sm:rounded-br-[121px]"
       />
       <div className="relative sm:absolute sm:left-[440px] sm:top-4 sm:w-[192px] px-4 pt-4 sm:p-0 flex flex-col gap-1 text-white">
@@ -98,7 +104,7 @@ export function FeaturedComboCard({ combo }: { combo: ComboSummary }) {
           </p>
         )}
       </div>
-      <div className="relative sm:absolute sm:left-[258px] sm:top-[167px] sm:w-[386px] sm:h-[81px] m-4 sm:m-0 rounded-2xl bg-[#FCEED6] sm:pl-[200px] p-3 sm:pr-3 sm:py-0 flex flex-col justify-center gap-1">
+      <div className="relative z-30 sm:absolute sm:left-[258px] sm:top-[167px] sm:w-[386px] sm:h-[81px] m-4 sm:m-0 rounded-2xl bg-[#FCEED6] sm:pl-[200px] p-3 sm:pr-3 sm:py-0 flex flex-col justify-center gap-1">
         <p className="flex items-center gap-[26px] whitespace-nowrap">
           {/* Figma 357:1419 ghi "180.000" / "250.000", không kèm "đ". */}
           <span className="text-xl leading-7 font-semibold text-danger-dark">{formatAmount(combo.comboPrice)}</span>
@@ -122,18 +128,27 @@ export function ComboMiniCard({ combo }: { combo: ComboSummary }) {
     <article className={`relative h-[112px] bg-white rounded-xl pl-28 pr-2 pt-2 pb-4 flex items-end justify-between gap-2 ${CARD_HOVER}`}>
       <img
         src={combo.imageUrl}
-        alt={combo.name}
+        alt=""
         className="absolute left-1.5 top-1.5 w-[97px] h-[99px] rounded-xl object-cover bg-surface"
       />
       <div className="min-w-0 h-[88px] flex flex-col justify-center gap-2">
-        <h3 className="text-sm leading-5 font-semibold text-ink truncate">{combo.name}</h3>
+        <h3 className="text-sm leading-5 font-semibold text-ink truncate">
+          <Link
+            href={`/combos/${combo.slug}`}
+            className={`hover:text-primary focus-visible:outline-none ${CARD_LINK_COVER} focus-visible:after:outline-2 focus-visible:after:outline-primary`}
+          >
+            {combo.name}
+          </Link>
+        </h3>
         <p className="max-w-[140px] text-xs leading-4 text-ink-secondary line-clamp-2">{combo.itemsCountText}</p>
         <p className="flex items-center gap-1 whitespace-nowrap">
           <span className="text-sm leading-5 font-semibold text-[#A60302]">{formatPrice(combo.comboPrice)}</span>
           <OldPrice value={combo.originalPrice} current={combo.comboPrice} className="text-xs leading-4" />
         </p>
       </div>
-      <AddToCartIconButton kind="combo" id={combo.id} name={combo.name} size="sm" disabled={!combo.available} />
+      <div className="relative z-10">
+        <AddToCartIconButton kind="combo" id={combo.id} name={combo.name} size="sm" disabled={!combo.available} />
+      </div>
     </article>
   );
 }
