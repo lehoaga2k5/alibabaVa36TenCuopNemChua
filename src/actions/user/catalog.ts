@@ -16,7 +16,10 @@ export interface ComboSummary {
   name: string;
   slug: string;
   description: string;
+  /** Kiểu Trang chủ: "3 Nem dài + 2 Nem cối + Nem vuông" (chỉ ghi số khi lớn hơn 1). */
   itemsText: string;
+  /** Kiểu trang Sản phẩm/Combo: "1 nem dài + 1 nem cối" (luôn ghi số, viết thường). */
+  itemsCountText: string;
   servingNote: string;
   comboPrice: number;
   originalPrice: number;
@@ -73,8 +76,14 @@ export async function getCategories() {
 }
 
 /** "Nem chua dài truyền thống" → "Nem chua dài" để ghi tắt thành phần combo. */
-function shortProductName(name: string): string {
-  return name.replace(/\s+(truyền thống|xứ Thanh|Thanh Hóa)$/i, '').trim();
+// Trong dòng thành phần combo, Figma gọi "Nem chua truyền thống" là "Nem dài"
+// để phân biệt với nem vuông, nem cối. Tra theo slug vì slug không đổi khi ADMIN sửa tên.
+const COMBO_PART_NAMES: Record<string, string> = {
+  'nem-chua-dai-truyen-thong': 'Nem dài',
+};
+
+function shortProductName(name: string, slug: string): string {
+  return COMBO_PART_NAMES[slug] ?? name.replace(/\s+(truyền thống|xứ Thanh|Thanh Hóa)$/i, '').trim();
 }
 
 export async function getActiveCombos(): Promise<ComboSummary[]> {
@@ -90,12 +99,14 @@ export async function getActiveCombos(): Promise<ComboSummary[]> {
       comboId: comboItems.comboId,
       quantity: comboItems.quantity,
       name: products.name,
+      slug: products.slug,
       stock: products.stock,
       status: products.status,
     })
     .from(comboItems)
     .innerJoin(products, eq(comboItems.productId, products.id))
-    .where(inArray(comboItems.comboId, comboRows.map((c) => c.id)));
+    .where(inArray(comboItems.comboId, comboRows.map((c) => c.id)))
+    .orderBy(asc(comboItems.id));
 
   return comboRows.map((combo) => {
     const parts = items.filter((i) => i.comboId === combo.id);
@@ -105,7 +116,10 @@ export async function getActiveCombos(): Promise<ComboSummary[]> {
     slug: combo.slug,
     description: combo.description,
     itemsText: parts
-      .map((i) => `${i.quantity > 1 ? `${i.quantity} ` : ''}${shortProductName(i.name)}`)
+      .map((i) => `${i.quantity > 1 ? `${i.quantity} ` : ''}${shortProductName(i.name, i.slug)}`)
+      .join(' + '),
+    itemsCountText: parts
+      .map((i) => `${i.quantity} ${shortProductName(i.name, i.slug).toLocaleLowerCase('vi')}`)
       .join(' + '),
     servingNote: combo.servingNote ?? '',
     comboPrice: combo.comboPrice,
@@ -198,9 +212,14 @@ export function sortCombos(list: ComboSummary[], sort: CatalogSort): ComboSummar
     case 'price-asc':
       return copy.sort((a, b) => a.comboPrice - b.comboPrice);
     case 'price-desc':
-    case 'default':
-      // Mặc định: combo lớn nhất làm thẻ nổi bật (giống Figma "Combo Gia đình").
       return copy.sort((a, b) => b.comboPrice - a.comboPrice);
+    case 'default': {
+      // Mặc định giống Figma: combo giá cao nhất làm thẻ nổi bật ("Combo Gia đình"),
+      // các combo còn lại xếp giá tăng dần (Thử vị → Song Hành → Đổi vị → Đủ vị xứ Thanh).
+      const ascending = copy.sort((a, b) => a.comboPrice - b.comboPrice);
+      const biggest = ascending.pop();
+      return biggest ? [biggest, ...ascending] : ascending;
+    }
     default:
       return copy;
   }

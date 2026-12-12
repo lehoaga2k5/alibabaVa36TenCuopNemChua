@@ -6,11 +6,23 @@
 import Link from 'next/link';
 import type { ComboSummary, ProductWithRating } from '@/actions/user/catalog';
 import { AddToCartIconButton, AddToCartTextButton } from './add-to-cart-button';
-import { formatPrice } from './format';
+import { formatAmount, formatPrice } from './format';
 
-function OldPrice({ value, current, className }: { value: number | null; current: number; className: string }) {
+function OldPrice({
+  value,
+  current,
+  className,
+  withUnit = true,
+}: {
+  value: number | null;
+  current: number;
+  className: string;
+  withUnit?: boolean;
+}) {
   if (!value || value <= current) return null;
-  return <span className={`line-through text-muted ${className}`}>{formatPrice(value)}</span>;
+  return (
+    <span className={`line-through text-muted ${className}`}>{withUnit ? formatPrice(value) : formatAmount(value)}</span>
+  );
 }
 
 /** Thẻ sản phẩm lớn 644×649 (Figma 353:1114). */
@@ -92,8 +104,9 @@ export function FeaturedComboCard({ combo }: { combo: ComboSummary }) {
       </div>
       <div className="relative sm:absolute sm:left-[258px] sm:top-[167px] sm:w-[386px] sm:h-[81px] m-4 sm:m-0 rounded-2xl bg-[#FCEED6] sm:pl-[200px] p-3 sm:pr-3 sm:py-0 flex flex-col justify-center gap-1">
         <p className="flex items-center gap-[26px] whitespace-nowrap">
-          <span className="text-xl leading-7 font-semibold text-danger-dark">{formatPrice(combo.comboPrice)}</span>
-          <OldPrice value={combo.originalPrice} current={combo.comboPrice} className="text-xs leading-4" />
+          {/* Figma 357:1419 ghi "180.000" / "250.000", không kèm "đ". */}
+          <span className="text-xl leading-7 font-semibold text-danger-dark">{formatAmount(combo.comboPrice)}</span>
+          <OldPrice value={combo.originalPrice} current={combo.comboPrice} className="text-xs leading-4" withUnit={false} />
         </p>
         <AddToCartTextButton
           kind="combo"
@@ -118,7 +131,7 @@ export function ComboMiniCard({ combo }: { combo: ComboSummary }) {
       />
       <div className="min-w-0 h-[88px] flex flex-col justify-center gap-2">
         <h3 className="text-sm leading-5 font-semibold text-ink truncate">{combo.name}</h3>
-        <p className="max-w-[140px] text-xs leading-4 text-ink-secondary line-clamp-2">{combo.itemsText}</p>
+        <p className="max-w-[140px] text-xs leading-4 text-ink-secondary line-clamp-2">{combo.itemsCountText}</p>
         <p className="flex items-center gap-1 whitespace-nowrap">
           <span className="text-sm leading-5 font-semibold text-[#A60302]">{formatPrice(combo.comboPrice)}</span>
           <OldPrice value={combo.originalPrice} current={combo.comboPrice} className="text-xs leading-4" />

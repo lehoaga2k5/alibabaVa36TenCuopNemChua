@@ -130,7 +130,8 @@ export default async function UserHomePage() {
               </Link>
             </div>
             <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-[310px_310px_274px] items-center gap-6 px-4 pb-6 lg:pb-0 lg:pl-0 lg:-ml-[17px] lg:pr-6 relative">
-              {comboList.slice(0, 2).map((combo) => (
+              {/* Figma Trang chủ hiện 2 combo giá cao nhất; danh sách đang xếp giá tăng dần nên lấy 2 cái cuối. */}
+              {comboList.slice(-2).map((combo) => (
                 <ComboCard key={combo.id} combo={combo} />
               ))}
               {voucher && (

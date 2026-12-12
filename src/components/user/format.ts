@@ -1,9 +1,14 @@
 /** Khung nội dung chuẩn của Storefront: Figma rộng 1440px, lề 64px hai bên. */
 export const CONTAINER = 'mx-auto w-full max-w-[1440px] px-4 md:px-8 xl:px-16';
 
+/** Số tiền không kèm "đ": "180.000" (thẻ Combo nổi bật trong Figma ghi giá kiểu này). */
+export function formatAmount(amount: number): string {
+  return new Intl.NumberFormat('vi-VN').format(Math.round(amount));
+}
+
 /** Giá hiển thị phía khách hàng theo Figma: "30.000đ". */
 export function formatPrice(amount: number): string {
-  return `${new Intl.NumberFormat('vi-VN').format(Math.round(amount))}đ`;
+  return `${formatAmount(amount)}đ`;
 }
 
 export function discountPercent(price: number, originalPrice: number | null | undefined): number {

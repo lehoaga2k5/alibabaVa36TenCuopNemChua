@@ -60,7 +60,7 @@ const DEFAULT_HOME_BLOCKS: HomeBlocks = {
   specialties: {
     enabled: true,
     title: 'Tinh hoa đặc sản xứ Thanh',
-    subtitle: 'Mang đậm hương vị truyền thống, tiện bảo quản và làm quà biếu ý nghĩa',
+    subtitle: 'Mang đậm hương vị truyền thống, tiện bảo quản, dễ dàng thưởng thức và làm quà biếu ý nghĩa',
   },
   testimonials: {
     enabled: true,
