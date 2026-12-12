@@ -20,10 +20,10 @@ Không sửa `src/lib`, `src/types`, `src/components/shared` hay bất kỳ file
 
 Ngoại lệ, đã được chủ nhánh đồng ý ngày 12/12/2026 (xem mục 4):
 
-- `src/db/seed.ts`: ảnh sản phẩm và combo lấy từ Figma thay cho ảnh Unsplash.
+- `src/db/seed.ts`: ảnh, tên, giá, quy cách sản phẩm và combo theo Figma; thêm 2 món, 2 combo; phụ đề nhóm đặc sản trên Trang chủ.
 - `src/db/schema.ts`: tên bảng và cột trong database đổi sang tiếng Việt không dấu. Tên dùng trong code giữ nguyên.
 - `src/db/doi-ten-tieng-viet.ts` (mới) và lệnh `npm run db:doi-ten` trong `package.json`: đổi tên cho database cũ mà giữ dữ liệu.
-- `public/images/user/products/`: 12 ảnh sản phẩm và combo (WebP).
+- `public/images/user/products/`: 16 ảnh sản phẩm và combo (WebP).
 
 Quy ước file trong `src/actions/user/`:
 
@@ -137,9 +137,19 @@ Không chạy migration nào khác, không reseed. Dữ liệu thử nghiệm t�
 - Database cũ (tên tiếng Anh): chạy `npm run db:doi-ten` một lần. Script đổi tên trong một transaction, giữ dữ liệu, đặt lại tên 11 chỉ mục UNIQUE, chạy lại thì tự bỏ qua. Tạo database mới bằng `npm run db:setup` thì đã có tên tiếng Việt.
 - Database trên máy nhánh `TuanDayNe` đã đổi. Bản sao lưu trước khi đổi: `data/nemchua36.sao-luu-truoc-doi-ten.db` (không đưa lên git).
 
-### Ảnh sản phẩm
+### Dữ liệu sản phẩm theo Figma (12/12/2026)
 
-Ảnh của 9 sản phẩm và 3 combo lấy từ trang "Sản phẩm" trong Figma (frame 263:36362), lưu ở `public/images/user/products/<duong_dan>.webp`. Cột `hinh_anh` trong seed và trong database trên máy đã trỏ về các file này. Ảnh Nem cối được cắt sẵn theo khung cắt trong Figma.
+- **Ảnh:** 11 sản phẩm và 5 combo lấy ảnh gốc từ trang "Sản phẩm" trong Figma (frame 263:36362), lưu ở `public/images/user/products/<duong_dan>.webp`. Ảnh Nem cối và Bánh đa được cắt sẵn theo khung cắt trong Figma.
+- **Tên, giá, quy cách:** sửa theo Figma trong seed và trong database trên máy, ví dụ "Nem chua truyền thống" thay cho "Nem chua dài truyền thống", Nem nướng 40.000đ (giá gốc 70.000đ), quy cách "300g/hũ". Giữ nguyên `duong_dan` (slug) để không đổi đường link.
+- **Món mới:** Bánh răng bừa (`NC010`), Bánh đa Minh Châu (`NC011`). Combo mới: Song Hành (`CB004`, 2 nem dài), Đổi vị (`CB005`, 1 nem dài + 1 nem vuông). Thành phần Thử vị và Đủ vị xứ Thanh sửa theo Figma (hai combo này chưa có đơn nào).
+- **Nem nướng** bỏ đánh dấu "đặc sản": Figma xếp món này vào nhóm "Nem & Món từ nem" và không đưa vào nhóm đặc sản ở Trang chủ.
+- **Khi Figma tự mâu thuẫn**, lấy theo bên xuất hiện nhiều hơn, ưu tiên trang riêng của món:
+  - Giá gốc Nem chua truyền thống: 35.000đ (Trang chủ và trang Chi tiết), không lấy 50.000đ (chỉ ở trang Sản phẩm).
+  - Combo: theo trang Combo (trùng trang Sản phẩm), ví dụ Combo Gia đình 180.000đ, giá gốc 250.000đ; Trang chủ Figma ghi "Đại Gia Đình", giá gốc 200.000đ.
+- **Đơn hàng cũ không đổi:** đơn lưu sẵn tên và giá lúc đặt.
+- **Nội dung tạm:** mô tả, thành phần, cách bảo quản, tồn kho (80 và 100) của 2 món mới do mình viết tạm vì Figma không có. Nhóm nên thay bằng thông tin thật qua trang ADMIN.
+
+Code USER đi kèm: trang Sản phẩm/Combo xếp combo nổi bật (giá cao nhất) rồi các combo còn lại theo giá tăng dần; dòng thành phần ghi kiểu Figma "1 nem dài + 1 nem cối"; thẻ combo nổi bật ghi giá "180.000" không kèm "đ"; Trang chủ hiện 2 combo giá cao nhất.
 
 ---
 
@@ -158,7 +168,8 @@ Không chạy migration nào khác, không reseed. Dữ liệu thử nghiệm t�
 | 9 | Chat | Dải ngày hiện ngày thật ("Hôm nay", "Hôm qua", "05/12/2026") | Dữ liệu thật |
 | 10 | Liên hệ | Số điện thoại và địa chỉ lấy từ CMS (`0987 654 321`, Hà Đông) thay vì Figma (`0972 345 678`, TP. Thanh Hóa) | Để trang Liên hệ, footer và Chat cùng một thông tin, do ADMIN chỉnh |
 | 11 | Liên hệ | Link Facebook `facebook.com/nemchua36` lấy theo Figma | CMS chưa có ô nhập link Facebook; cần chủ shop xác nhận |
-| 12 | Dữ liệu sản phẩm | Ảnh đã khớp Figma. Còn khác: giá gốc nhiều món, giá Nem nướng và Combo Thử Vị, tên đầy đủ hơn ("Nem vuông lá ổi" thay vì "Nem vuông"), thứ tự thẻ, và Figma có thêm Bánh răng bừa, Bánh đa Minh Châu, Combo Song Hành, Combo Đổi Vị | Giá và danh sách món là dữ liệu kinh doanh do ADMIN quản lý; chưa đổi khi chưa thống nhất (xem mục 7) |
+| 12 | Sản phẩm | Ảnh, tên, giá, quy cách, danh sách món và combo đã theo Figma. Còn khác: thứ tự thẻ sản phẩm (xếp theo lượt bán thật, ví dụ nhóm đặc sản ra Bánh gai trước Chả tôm) | Thứ tự đổi theo doanh số; Figma chỉ là một thời điểm, và chính Figma cũng xếp khác nhau giữa Trang chủ và trang Sản phẩm |
+| 13 | Trang chủ, khối Combo | Tên "Đủ vị xứ Thanh", "Combo Gia đình", giá gốc 150.000đ/250.000đ, nhãn giảm giá tính theo giá thật (-34%, -28%) | Figma Trang chủ mâu thuẫn với trang Combo (ghi "Đại Gia Đình", 200.000đ, nhãn -10% không khớp giá); lấy theo trang Combo |
 
 ---
 
@@ -197,6 +208,13 @@ Không chạy migration nào khác, không reseed. Dữ liệu thử nghiệm t�
 - Trang Sản phẩm: 12 ảnh mới tải đủ, không còn ảnh Unsplash.
 - Chưa chạy lại `npm run build` sau lần đổi này (dev server đang chạy dùng chung thư mục `.next`).
 
+**Dữ liệu sản phẩm theo Figma (12/12/2026)**
+- Database thử tạo từ seed mới: 11 sản phẩm, 5 combo, tên/giá/thành phần giống hệt database trên máy.
+- Trang Sản phẩm, Combo, Trang chủ: đọc nội dung từng khối và so với Figma (tên, giá, giá gốc, quy cách, dòng thành phần, thứ tự combo). Ảnh mới tải đủ.
+- Trang chi tiết Bánh răng bừa, Bánh đa Minh Châu: mở được, đúng ảnh và giá.
+- Thêm combo Song Hành vào giỏ: đúng giá 56.000đ, phí ship 30.000đ; đã trả giỏ về trống.
+- `npx tsc --noEmit`: không lỗi. Chưa chạy `npm run build`.
+
 **Chưa kiểm tra / giới hạn**
 - Chưa chạy chung với nhánh `feat/admin` (theo yêu cầu, không gộp nhánh để thử). Chiều ADMIN → USER chỉ được thử bằng cách chèn dữ liệu đúng định dạng ADMIN ghi, rồi xóa.
 - Chưa thử trên Safari hay điện thoại thật.
@@ -208,7 +226,7 @@ Không chạy migration nào khác, không reseed. Dữ liệu thử nghiệm t�
 ## 7. Cần bàn với bạn làm ADMIN
 
 1. **Database tiếng Việt (cần làm ngay khi gộp nhánh):** tên bảng và cột đã đổi sang tiếng Việt. Sau khi gộp `TuanDayNe`, chạy `npm run db:doi-ten` một lần (giữ dữ liệu) hoặc `npm run db:reset` (tạo lại dữ liệu mẫu). Nếu không, trang sẽ báo lỗi `no such table`. Code ADMIN không phải sửa.
-   - **Sản phẩm:** ảnh seed đã thay bằng ảnh Figma. Còn giá và danh sách món khác Figma (mục 5, dòng 12): sửa theo Figma hay giữ?
+   - **Sản phẩm:** seed đã đổi ảnh, tên, giá theo Figma và thêm 2 món, 2 combo (mục 4). Database đã có sẵn thì tên/giá cũ vẫn còn cho tới khi `db:reset`, hoặc sửa tay qua trang ADMIN. Mô tả 2 món mới là nội dung tạm, cần thay bằng thông tin thật.
 2. **Đơn hàng / trạng thái:** khi hủy đơn (khách hoặc ADMIN) có trả lại lượt dùng voucher không? Hiện cả hai bên đều không trả.
 3. **Đơn hàng:** có cần cột "ngày dự kiến nhận hàng" như Figma không? Nếu có, cần sửa schema và phải thống nhất trước.
 4. **Đánh giá:** đánh giá mới hiện ngay ở trang chi tiết sản phẩm và tính vào điểm trung bình (trạng thái `pending` nghĩa là "chưa phản hồi", không phải "chờ duyệt"). Trang chủ chỉ hiện đánh giá ADMIN đánh dấu nổi bật; khi chưa có đánh giá nổi bật nào thì lấy đánh giá từ 4 sao. Có cần bước duyệt trước khi hiện không?
