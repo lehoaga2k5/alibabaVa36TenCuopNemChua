@@ -1,6 +1,16 @@
 /** Khung nội dung chuẩn của Storefront: Figma rộng 1440px, lề 64px hai bên. */
 export const CONTAINER = 'mx-auto w-full max-w-[1440px] px-4 md:px-8 xl:px-16';
 
+/**
+ * Hiệu ứng rê chuột vào thẻ — Figma 224:1185, 236:5041, 241:5143: thẻ nhấc lên 9px,
+ * chuyển động ease-out 0,3 giây, rời chuột thì về chỗ cũ. Dùng bàn phím (focus) cũng nhấc lên.
+ */
+export const CARD_HOVER =
+  'transition-transform duration-300 ease-out hover:-translate-y-[9px] focus-within:-translate-y-[9px] motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:focus-within:translate-y-0';
+
+/** Biến tên món thành vùng bấm phủ cả thẻ (nút giỏ hàng nằm trên, vẫn bấm riêng được). */
+export const CARD_LINK_COVER = "after:absolute after:inset-0 after:rounded-[inherit] after:content-['']";
+
 /** Số tiền không kèm "đ": "180.000" (thẻ Combo nổi bật trong Figma ghi giá kiểu này). */
 export function formatAmount(amount: number): string {
   return new Intl.NumberFormat('vi-VN').format(Math.round(amount));

@@ -2,13 +2,13 @@
 
 import type { ComboSummary } from '@/actions/user/catalog';
 import { AddToCartIconButton } from './add-to-cart-button';
-import { discountPercent, formatPrice } from './format';
+import { CARD_HOVER, discountPercent, formatPrice } from './format';
 
 export function ComboCard({ combo, imageHeight = 106 }: { combo: ComboSummary; imageHeight?: number }) {
   const percent = discountPercent(combo.comboPrice, combo.originalPrice);
 
   return (
-    <article className="bg-white rounded-2xl p-4 flex flex-col">
+    <article className={`relative bg-white rounded-2xl p-4 flex flex-col ${CARD_HOVER}`}>
       <img
         src={combo.imageUrl}
         alt={combo.name}

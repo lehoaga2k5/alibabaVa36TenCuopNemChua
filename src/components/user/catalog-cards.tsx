@@ -6,7 +6,7 @@
 import Link from 'next/link';
 import type { ComboSummary, ProductWithRating } from '@/actions/user/catalog';
 import { AddToCartIconButton, AddToCartTextButton } from './add-to-cart-button';
-import { formatAmount, formatPrice } from './format';
+import { CARD_HOVER, CARD_LINK_COVER, formatAmount, formatPrice } from './format';
 
 function OldPrice({
   value,
@@ -30,19 +30,15 @@ export function FeaturedProductCard({ product }: { product: ProductWithRating })
   const href = `/products/${product.slug}`;
   const outOfStock = product.stock <= 0;
   return (
-    <article className="group relative bg-white rounded-2xl overflow-hidden flex flex-col lg:min-h-[649px]">
-      <Link href={href} tabIndex={-1} className="block h-[260px] sm:h-[429px] rounded-2xl overflow-hidden bg-surface">
-        <img
-          src={product.imageUrl}
-          alt={product.name}
-          className="size-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
-        />
-      </Link>
+    <article className={`relative bg-white rounded-2xl flex flex-col lg:min-h-[649px] ${CARD_HOVER}`}>
+      <div className="h-[260px] sm:h-[429px] rounded-2xl overflow-hidden bg-surface">
+        <img src={product.imageUrl} alt="" className="size-full object-cover" />
+      </div>
       <div className="flex-1 flex flex-col justify-end gap-4 px-6 pt-4 pb-6">
         <div className="min-w-0 flex flex-col gap-2">
           <Link
             href={href}
-            className="text-[28px] sm:text-4xl leading-[44px] font-bold text-ink hover:text-primary focus-visible:outline-2 focus-visible:outline-primary rounded"
+            className={`text-[28px] sm:text-4xl leading-[44px] font-bold text-ink hover:text-primary focus-visible:outline-none ${CARD_LINK_COVER} focus-visible:after:outline-2 focus-visible:after:outline-primary`}
           >
             {product.name}
           </Link>
@@ -76,7 +72,7 @@ export function FeaturedProductCard({ product }: { product: ProductWithRating })
           id={product.id}
           name={product.name}
           disabled={outOfStock}
-          className="self-start sm:absolute sm:right-6 sm:bottom-6"
+          className="relative z-10 self-start sm:absolute sm:right-6 sm:bottom-6"
         />
       </div>
     </article>
@@ -86,7 +82,7 @@ export function FeaturedProductCard({ product }: { product: ProductWithRating })
 /** Thẻ combo nổi bật 644×248 nền nâu (Figma 357:1440). */
 export function FeaturedComboCard({ combo }: { combo: ComboSummary }) {
   return (
-    <article className="relative w-full lg:w-[644px] shrink-0 rounded-2xl overflow-hidden bg-[#9B642D] min-h-[248px] flex flex-col sm:block">
+    <article className={`relative w-full lg:w-[644px] shrink-0 rounded-2xl overflow-hidden bg-[#9B642D] min-h-[248px] flex flex-col sm:block ${CARD_HOVER}`}>
       <img
         src={combo.imageUrl}
         alt={combo.name}
@@ -123,7 +119,7 @@ export function FeaturedComboCard({ combo }: { combo: ComboSummary }) {
 /** Thẻ combo ngang nhỏ 310×112 (Figma 353:1291). */
 export function ComboMiniCard({ combo }: { combo: ComboSummary }) {
   return (
-    <article className="relative h-[112px] bg-white rounded-xl pl-28 pr-2 pt-2 pb-4 flex items-end justify-between gap-2">
+    <article className={`relative h-[112px] bg-white rounded-xl pl-28 pr-2 pt-2 pb-4 flex items-end justify-between gap-2 ${CARD_HOVER}`}>
       <img
         src={combo.imageUrl}
         alt={combo.name}
@@ -146,18 +142,14 @@ export function ComboMiniCard({ combo }: { combo: ComboSummary }) {
 export function SpecialtyRowCard({ product }: { product: ProductWithRating }) {
   const href = `/products/${product.slug}`;
   return (
-    <article className="group relative h-[132px] bg-white rounded-xl pl-[150px] sm:pl-[212px] pr-2 pt-2 pb-4 flex items-end justify-between gap-2">
-      <Link
-        href={href}
-        tabIndex={-1}
-        className="absolute left-2 top-[5px] w-[134px] sm:w-[187px] h-[122px] rounded-xl overflow-hidden bg-surface"
-      >
-        <img src={product.imageUrl} alt={product.name} className="size-full object-cover" />
-      </Link>
+    <article className={`relative h-[132px] bg-white rounded-xl pl-[150px] sm:pl-[212px] pr-2 pt-2 pb-4 flex items-end justify-between gap-2 ${CARD_HOVER}`}>
+      <div className="absolute left-2 top-[5px] w-[134px] sm:w-[187px] h-[122px] rounded-xl overflow-hidden bg-surface">
+        <img src={product.imageUrl} alt="" className="size-full object-cover" />
+      </div>
       <div className="min-w-0 h-[88px] flex flex-col justify-center gap-2">
         <Link
           href={href}
-          className="text-sm leading-5 font-semibold text-ink truncate hover:text-primary focus-visible:outline-2 focus-visible:outline-primary rounded"
+          className={`text-sm leading-5 font-semibold text-ink truncate hover:text-primary focus-visible:outline-none ${CARD_LINK_COVER} focus-visible:after:outline-2 focus-visible:after:outline-primary`}
         >
           {product.name}
         </Link>
@@ -178,13 +170,15 @@ export function SpecialtyRowCard({ product }: { product: ProductWithRating }) {
           <OldPrice value={product.originalPrice} current={product.price} className="text-xs leading-4" />
         </p>
       </div>
-      <AddToCartIconButton
-        kind="product"
-        id={product.id}
-        name={product.name}
-        size="sm"
-        disabled={product.stock <= 0}
-      />
+      <div className="relative z-10">
+        <AddToCartIconButton
+          kind="product"
+          id={product.id}
+          name={product.name}
+          size="sm"
+          disabled={product.stock <= 0}
+        />
+      </div>
     </article>
   );
 }

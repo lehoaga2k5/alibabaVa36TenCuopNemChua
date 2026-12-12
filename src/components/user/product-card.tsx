@@ -7,7 +7,7 @@
 import Link from 'next/link';
 import type { ProductWithRating } from '@/actions/user/catalog';
 import { AddToCartIconButton } from './add-to-cart-button';
-import { formatPrice } from './format';
+import { CARD_HOVER, CARD_LINK_COVER, formatPrice } from './format';
 
 export function ProductCard({
   product,
@@ -20,19 +20,16 @@ export function ProductCard({
   const outOfStock = product.stock <= 0;
 
   return (
-    <article className="group bg-white rounded-2xl overflow-hidden flex flex-col">
-      <Link href={href} className="block h-[193px] rounded-2xl overflow-hidden bg-surface" tabIndex={-1}>
-        <img
-          src={product.imageUrl}
-          alt={product.name}
-          className="size-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-        />
-      </Link>
+    // Figma 224:1202: bấm vào đâu trên thẻ cũng mở trang chi tiết; rê chuột thì thẻ nhấc lên.
+    <article className={`relative bg-white rounded-2xl flex flex-col ${CARD_HOVER}`}>
+      <div className="h-[193px] rounded-2xl overflow-hidden bg-surface">
+        <img src={product.imageUrl} alt="" className="size-full object-cover" />
+      </div>
       <div className="flex items-end gap-[18px] px-5 pt-[15px] pb-4 flex-1">
         <div className="flex-1 min-w-0 flex flex-col gap-2">
           <Link
             href={href}
-            className="text-lg leading-6 font-semibold text-ink truncate hover:text-primary focus-visible:outline-2 focus-visible:outline-primary rounded"
+            className={`text-lg leading-6 font-semibold text-ink truncate hover:text-primary focus-visible:outline-none ${CARD_LINK_COVER} focus-visible:after:outline-2 focus-visible:after:outline-primary`}
           >
             {product.name}
           </Link>
@@ -65,7 +62,9 @@ export function ProductCard({
           </p>
           {outOfStock && <p className="text-xs font-medium text-danger">Tạm hết hàng</p>}
         </div>
-        <AddToCartIconButton kind="product" id={product.id} name={product.name} disabled={outOfStock} />
+        <div className="relative z-10">
+          <AddToCartIconButton kind="product" id={product.id} name={product.name} disabled={outOfStock} />
+        </div>
       </div>
     </article>
   );

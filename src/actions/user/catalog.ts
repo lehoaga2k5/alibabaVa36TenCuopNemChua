@@ -1,5 +1,5 @@
-import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
-import { categories, comboItems, combos, db, products, reviews, users, vouchers } from '@/db';
+import { and, asc, desc, eq, inArray, ne, sql } from 'drizzle-orm';
+import { categories, comboItems, combos, db, orderItems, orders, products, reviews, users, vouchers } from '@/db';
 import type { Product } from '@/db';
 import { todayIsoVN } from '@/components/user/format';
 import { toSearchKey, type CatalogSort } from '@/components/user/catalog-options';
@@ -26,6 +26,8 @@ export interface ComboSummary {
   imageUrl: string;
   /** false khi một thành phần của combo ngừng bán hoặc không đủ tồn kho. */
   available: boolean;
+  /** Số combo đã bán (cộng từ các đơn chưa hủy), dùng cho "Bán chạy nhất". */
+  soldCount: number;
 }
 
 async function attachRatings(rows: Product[]): Promise<ProductWithRating[]> {
@@ -108,6 +110,21 @@ export async function getActiveCombos(): Promise<ComboSummary[]> {
     .where(inArray(comboItems.comboId, comboRows.map((c) => c.id)))
     .orderBy(asc(comboItems.id));
 
+  const sold = await db
+    .select({
+      comboId: orderItems.comboId,
+      total: sql<number>`coalesce(sum(${orderItems.quantity}), 0)`,
+    })
+    .from(orderItems)
+    .innerJoin(orders, eq(orderItems.orderId, orders.id))
+    .where(
+      and(
+        inArray(orderItems.comboId, comboRows.map((c) => c.id)),
+        ne(orders.orderStatus, 'cancelled')
+      )
+    )
+    .groupBy(orderItems.comboId);
+
   return comboRows.map((combo) => {
     const parts = items.filter((i) => i.comboId === combo.id);
     return {
@@ -128,6 +145,7 @@ export async function getActiveCombos(): Promise<ComboSummary[]> {
     available:
       parts.length > 0 &&
       parts.every((p) => p.status === 'active' && p.stock >= p.quantity),
+    soldCount: Number(sold.find((s) => s.comboId === combo.id)?.total ?? 0),
     };
   });
 }
@@ -192,12 +210,6 @@ export function sortProducts(list: ProductWithRating[], sort: CatalogSort): Prod
   switch (sort) {
     case 'best':
       return copy.sort((a, b) => b.soldCount - a.soldCount);
-    case 'price-asc':
-      return copy.sort((a, b) => a.price - b.price);
-    case 'price-desc':
-      return copy.sort((a, b) => b.price - a.price);
-    case 'rating':
-      return copy.sort((a, b) => Number(b.rating) - Number(a.rating) || b.reviewCount - a.reviewCount);
     default:
       // Mặc định: món bán chạy được ghim lên trước, sau đó theo lượt bán.
       return copy.sort(
@@ -209,10 +221,8 @@ export function sortProducts(list: ProductWithRating[], sort: CatalogSort): Prod
 export function sortCombos(list: ComboSummary[], sort: CatalogSort): ComboSummary[] {
   const copy = [...list];
   switch (sort) {
-    case 'price-asc':
-      return copy.sort((a, b) => a.comboPrice - b.comboPrice);
-    case 'price-desc':
-      return copy.sort((a, b) => b.comboPrice - a.comboPrice);
+    case 'best':
+      return copy.sort((a, b) => b.soldCount - a.soldCount || b.comboPrice - a.comboPrice);
     case 'default': {
       // Mặc định giống Figma: combo giá cao nhất làm thẻ nổi bật ("Combo Gia đình"),
       // các combo còn lại xếp giá tăng dần (Thử vị → Song Hành → Đổi vị → Đủ vị xứ Thanh).

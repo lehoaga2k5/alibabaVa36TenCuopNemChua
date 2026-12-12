@@ -1,14 +1,12 @@
 /** Tùy chọn lọc/sắp xếp của trang Sản phẩm — dùng được cả ở server lẫn trình duyệt. */
 
 export type CatalogGroup = 'all' | 'nem' | 'combo' | 'dac-san';
-export type CatalogSort = 'default' | 'best' | 'price-asc' | 'price-desc' | 'rating';
+export type CatalogSort = 'default' | 'best';
 
+/** Figma 336:1035: ô Sắp xếp chỉ có hai lựa chọn. */
 export const CATALOG_SORTS: { value: CatalogSort; label: string }[] = [
   { value: 'default', label: 'Mặc định' },
-  { value: 'best', label: 'Bán chạy' },
-  { value: 'price-asc', label: 'Giá tăng dần' },
-  { value: 'price-desc', label: 'Giá giảm dần' },
-  { value: 'rating', label: 'Đánh giá cao' },
+  { value: 'best', label: 'Bán chạy nhất' },
 ];
 
 export function parseCatalogGroup(value: unknown): CatalogGroup {
