@@ -10,11 +10,14 @@ export function AccountHero({
   title,
   subtitle,
   variant = 'detail',
+  subtitleClassName,
 }: {
   title: string;
   subtitle?: ReactNode;
   /** 'orders': trang Đơn hàng của tôi (cao 245px, chữ 54px). 'detail': các trang còn lại (241px, chữ 53px). */
   variant?: 'orders' | 'detail';
+  /** Ghi đè kiểu chữ phụ đề khi Figma của trang khác (VD trang Chat: Roboto 16.9px). */
+  subtitleClassName?: string;
 }) {
   const orders = variant === 'orders';
   return (
@@ -44,9 +47,12 @@ export function AccountHero({
         </h1>
         {subtitle && (
           <p
-            className={`mt-2 text-base leading-[23px] ${
-              orders ? 'text-[#172025] md:mt-[7px] md:text-[19px]' : 'text-[#333] md:mt-0 md:text-[18.25px]'
-            }`}
+            className={
+              subtitleClassName ??
+              `mt-2 text-base leading-[23px] ${
+                orders ? 'text-[#172025] md:mt-[7px] md:text-[19px]' : 'text-[#333] md:mt-0 md:text-[18.25px]'
+              }`
+            }
           >
             {subtitle}
           </p>
