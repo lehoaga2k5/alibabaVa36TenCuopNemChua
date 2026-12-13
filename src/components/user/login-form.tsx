@@ -21,17 +21,18 @@ export function LoginForm({ nextPath, hotline }: { nextPath: string; hotline: st
             <div>
               <h1 className="text-[32px] sm:text-4xl leading-[44px] font-bold text-[#193B20]">Đăng nhập</h1>
               <p className="text-base leading-6 text-[#555B55]">
-                Đăng nhập để mua sắm và theo dõi đơn hàng dễ dàng hơn.
+                Khách hàng dùng số điện thoại hoặc email. Quản trị viên dùng email.
               </p>
             </div>
             <div className="flex flex-col gap-4">
               <AuthField
-                label="Số điện thoại"
+                label="Số điện thoại hoặc email"
                 name="account"
                 required
-                inputMode="tel"
+                autoCapitalize="none"
+                spellCheck={false}
                 autoComplete="username"
-                placeholder="Nhập số điện thoại"
+                placeholder="Nhập số điện thoại hoặc email"
                 maxLength={120}
                 error={errorFor('account')}
               />

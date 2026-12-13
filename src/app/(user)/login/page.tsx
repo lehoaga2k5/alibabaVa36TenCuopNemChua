@@ -1,12 +1,12 @@
 /**
- * 👤 THÀNH VIÊN B — ĐĂNG NHẬP KHÁCH HÀNG
+ * 👤 THÀNH VIÊN B — ĐĂNG NHẬP
  * Figma Node: 517:3134
  * Link: https://www.figma.com/design/8q9jQcZr26RhTxDGpKMb1D/ptud?node-id=517-3134
  */
 
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
-import { getCurrentCustomer } from '@/actions/user/session';
+import { getCurrentAccount } from '@/actions/user/session';
 import { getStoreSettings } from '@/actions/user/site-content';
 import { AuthShowcase } from '@/components/user/auth-showcase';
 import { LoginForm } from '@/components/user/login-form';
@@ -21,7 +21,8 @@ export default async function UserLoginPage({ searchParams }: { searchParams: Se
   const nextPath = safeNextPath(Array.isArray(next) ? next[0] : next);
 
   // Đã đăng nhập thì không cần ở lại trang này.
-  if (await getCurrentCustomer()) redirect(nextPath);
+  const account = await getCurrentAccount();
+  if (account) redirect(account.role === 'admin' ? '/admin' : nextPath);
   const settings = await getStoreSettings();
 
   return (

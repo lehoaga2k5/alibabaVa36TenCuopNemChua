@@ -11,17 +11,14 @@ export interface CurrentCustomer {
   address: string;
 }
 
-/**
- * Khách hàng đang đăng nhập ở Storefront (dùng chung cookie phiên của `src/lib/auth.ts`).
- * Phiên của tài khoản Admin không được coi là khách hàng.
- */
-export async function getCurrentCustomer(): Promise<CurrentCustomer | null> {
+export async function getCurrentAccount() {
   const session = await getSession();
-  if (!session || session.role !== 'customer') return null;
+  if (!session) return null;
 
   const [user] = await db
     .select({
       id: users.id,
+      role: users.role,
       code: users.code,
       fullName: users.fullName,
       email: users.email,
@@ -29,8 +26,14 @@ export async function getCurrentCustomer(): Promise<CurrentCustomer | null> {
       address: users.address,
     })
     .from(users)
-    .where(and(eq(users.id, session.userId), eq(users.role, 'customer')))
+    .where(and(eq(users.id, session.userId), eq(users.role, session.role)))
     .limit(1);
 
   return user ? { ...user, address: user.address ?? '' } : null;
+}
+
+/** Chỉ dùng tài khoản khách cho hồ sơ, đơn hàng, đánh giá và chat. */
+export async function getCurrentCustomer(): Promise<CurrentCustomer | null> {
+  const account = await getCurrentAccount();
+  return account?.role === 'customer' ? account : null;
 }

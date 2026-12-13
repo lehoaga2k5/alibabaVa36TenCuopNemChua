@@ -45,38 +45,37 @@ export async function loginAction(
   const nextPath = safeNextPath(readText(form, 'next'));
 
   const fieldErrors: AuthFormState['fieldErrors'] = {};
-  if (!account) fieldErrors.account = 'Vui lòng nhập số điện thoại.';
+  if (!account) fieldErrors.account = 'Vui lòng nhập số điện thoại hoặc email.';
   if (!password) fieldErrors.password = 'Vui lòng nhập mật khẩu.';
   if (Object.keys(fieldErrors).length) {
     return { ok: false, message: '', fieldErrors };
   }
 
-  // Theo Figma khách đăng nhập bằng số điện thoại; vẫn chấp nhận email cho các tài khoản mẫu.
+  // Admin dùng email như ở /admin/login. Đăng nhập bằng số điện thoại dành cho khách hàng.
   const loginByEmail = account.includes('@');
   const accountValue = loginByEmail ? account.toLowerCase() : normalizePhone(account);
   const [user] = await db
     .select()
     .from(users)
     .where(
-      and(
-        eq(users.role, 'customer'),
-        loginByEmail ? eq(users.email, accountValue) : eq(users.phone, accountValue)
-      )
+      loginByEmail
+        ? eq(users.email, accountValue)
+        : and(eq(users.role, 'customer'), eq(users.phone, accountValue))
     )
     .limit(1);
 
   if (!user || !(await verifyPassword(password, user.passwordHash))) {
-    return { ok: false, message: 'Số điện thoại hoặc mật khẩu không đúng.' };
+    return { ok: false, message: 'Tài khoản hoặc mật khẩu không đúng.' };
   }
 
   await createSession({
     userId: user.id,
     email: user.email,
     fullName: user.fullName,
-    role: 'customer',
+    role: user.role,
   });
   revalidatePath('/', 'layout');
-  redirect(nextPath);
+  redirect(user.role === 'admin' ? '/admin' : nextPath);
 }
 
 export async function registerAction(

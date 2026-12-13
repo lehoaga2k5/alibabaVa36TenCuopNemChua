@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import { ArrowRight, ChevronRight, LogOut, Package, UserRound } from 'lucide-react';
+import { ArrowRight, ChevronRight, LayoutDashboard, LogOut, Package, UserRound } from 'lucide-react';
 import { logoutAction } from '@/actions/user/auth';
 import { useCart } from './cart-provider';
 import { CONTAINER } from './format';
@@ -22,7 +22,9 @@ function isActive(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`) || (href === '/products' && pathname === '/combos');
 }
 
-export function HeaderBar({ customer }: { customer: { fullName: string; email: string } | null }) {
+type HeaderAccount = { fullName: string; email: string; role: 'customer' | 'admin' };
+
+export function HeaderBar({ account }: { account: HeaderAccount | null }) {
   const pathname = usePathname();
   const { totalQuantity, openCart } = useCart();
   // Thanh điều hướng dính ở mép trên khi cuộn; có bóng mờ nhẹ để tách khỏi nội dung bên dưới.
@@ -77,8 +79,8 @@ export function HeaderBar({ customer }: { customer: { fullName: string; email: s
         </nav>
 
         <div className="flex items-center gap-3 sm:gap-4 xl:gap-[124px]">
-          {customer ? (
-            <AccountMenu customer={customer} />
+          {account ? (
+            <AccountMenu key={pathname} account={account} />
           ) : (
             <>
               {/* Màn hẹp (dưới 640px) không đủ chỗ cho 2 link chữ: chỉ hiện biểu tượng Đăng nhập. */}
@@ -131,15 +133,16 @@ export function HeaderBar({ customer }: { customer: { fullName: string; email: s
   );
 }
 
-function AccountMenu({ customer }: { customer: { fullName: string; email: string } }) {
+function AccountMenu({ account }: { account: HeaderAccount }) {
+  const isAdmin = account.role === 'admin';
+  const [ready, setReady] = useState(false);
   const [open, setOpen] = useState(false);
   const [confirmLogout, setConfirmLogout] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
-  const pathname = usePathname();
 
   useEffect(() => {
-    setOpen(false);
-  }, [pathname]);
+    setReady(true);
+  }, []);
 
   useEffect(() => {
     if (!open) return;
@@ -155,15 +158,17 @@ function AccountMenu({ customer }: { customer: { fullName: string; email: string
     };
   }, [open]);
 
-  const shortName = customer.fullName.split(' ').slice(-2).join(' ');
+  const shortName = account.fullName.split(' ').slice(-2).join(' ');
 
   return (
     <div ref={containerRef} className="relative">
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
+        disabled={!ready}
         aria-expanded={open}
         aria-haspopup="menu"
+        aria-label={isAdmin ? 'Tài khoản quản trị' : 'Tài khoản của tôi'}
         className="flex items-center gap-3 rounded-full pr-1 focus-visible:outline-2 focus-visible:outline-primary"
       >
         <span className="grid place-items-center size-9 rounded-full bg-[#EFF3D9]">
@@ -186,38 +191,40 @@ function AccountMenu({ customer }: { customer: { fullName: string; email: string
             </span>
             <span className="min-w-0">
               <span className="block text-base leading-[21px] font-semibold text-ink truncate">
-                {customer.fullName}
+                {account.fullName}
               </span>
               <span className="block text-sm leading-[18px] text-ink-secondary truncate">
-                {customer.email}
+                {account.email}
               </span>
             </span>
           </div>
 
           <Link
-            href="/account/orders"
+            href={isAdmin ? '/admin' : '/account/orders'}
             role="menuitem"
             className="flex items-center gap-4 h-11 px-[18px] rounded-[10px] bg-[#E9EEDB] text-primary hover:bg-[#DFE7CC]"
           >
-            <Package className="size-[22px]" strokeWidth={1.6} />
-            <span className="flex-1 text-base font-semibold">Đơn hàng của tôi</span>
+            {isAdmin ? <LayoutDashboard className="size-[22px]" /> : <Package className="size-[22px]" strokeWidth={1.6} />}
+            <span className="flex-1 text-base font-semibold">{isAdmin ? 'Trang quản trị' : 'Đơn hàng của tôi'}</span>
             <ArrowRight className="size-[18px]" />
           </Link>
 
-          <Link
-            href="/account/profile"
-            role="menuitem"
-            className="mt-2 flex items-start gap-4 px-[18px] py-2 rounded-[10px] hover:bg-surface"
-          >
-            <UserRound className="size-[23px] mt-0.5 text-ink" strokeWidth={1.6} />
-            <span className="flex-1">
-              <span className="block text-base font-semibold text-ink">Thông tin tài khoản</span>
-              <span className="block text-xs leading-4 italic text-muted">
-                Quản lý thông tin cá nhân, địa chỉ và mật khẩu
+          {!isAdmin && (
+            <Link
+              href="/account/profile"
+              role="menuitem"
+              className="mt-2 flex items-start gap-4 px-[18px] py-2 rounded-[10px] hover:bg-surface"
+            >
+              <UserRound className="size-[23px] mt-0.5 text-ink" strokeWidth={1.6} />
+              <span className="flex-1">
+                <span className="block text-base font-semibold text-ink">Thông tin tài khoản</span>
+                <span className="block text-xs leading-4 italic text-muted">
+                  Quản lý thông tin cá nhân, địa chỉ và mật khẩu
+                </span>
               </span>
-            </span>
-            <ChevronRight className="size-[18px] mt-1 text-ink" />
-          </Link>
+              <ChevronRight className="size-[18px] mt-1 text-ink" />
+            </Link>
+          )}
 
           <div className="mx-3 my-2 h-px bg-line" />
 

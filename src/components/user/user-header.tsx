@@ -3,14 +3,14 @@
  * Menu tài khoản — Figma Node 624:4699
  */
 
-import { getCurrentCustomer } from '@/actions/user/session';
+import { getCurrentAccount } from '@/actions/user/session';
 import { HeaderBar } from './header-bar';
 
 export async function UserHeader() {
-  const customer = await getCurrentCustomer();
+  const account = await getCurrentAccount();
   return (
     <HeaderBar
-      customer={customer ? { fullName: customer.fullName, email: customer.email } : null}
+      account={account ? { fullName: account.fullName, email: account.email, role: account.role } : null}
     />
   );
 }

@@ -94,7 +94,7 @@ Không còn trang nào dùng `UserModulePlaceholder`. File `module-placeholder.t
 - Chặn bấm "Đặt hàng" hai lần. Popup thành công chỉ hiện sau khi đơn đã lưu.
 
 ### Tài khoản
-- Đăng ký và đăng nhập bằng số điện thoại + mật khẩu. Mật khẩu được băm bằng hàm chung `@/lib/auth`. Phiên đăng nhập là cookie JWT `nc36_session`.
+- Tại `/login`, khách dùng số điện thoại hoặc email và mật khẩu. Quản trị viên dùng email và mật khẩu để vào `/admin`. Trên cửa hàng, menu của quản trị viên có liên kết “Trang quản trị” và nút đăng xuất. Mật khẩu được băm bằng hàm chung `@/lib/auth`. Phiên đăng nhập là cookie JWT `nc36_session`.
 - Không có đăng nhập Google, Facebook hay OTP. Nút Facebook ở trang đăng ký chỉ báo "chưa hỗ trợ".
 - Trang tài khoản cho sửa thông tin và đổi mật khẩu.
 - `?next=` chỉ nhận đường dẫn nội bộ (`safe-next.ts`).
@@ -288,7 +288,7 @@ Code USER đi kèm: trang Sản phẩm/Combo xếp combo nổi bật (giá cao n
 6. **Chat:** khách vãng lai hiện ở ADMIN dưới tên "Khách (g-…)". Có muốn USER hỏi tên khách trước khi chat không? Thành viên mới có phiên `kh-<mã KH>`.
 7. **CMS / Liên hệ:** nên thêm ô "Link Facebook" và thống nhất số điện thoại, địa chỉ thật. Figma và CMS đang khác nhau (xem mục 5, dòng 10).
 8. **Kho:** USER không trừ kho. Nhờ xác nhận ADMIN vẫn trừ khi chuyển "Đang giao".
-9. **Khách hàng:** khách đăng ký tạo tài khoản vai trò `customer`, hạng `new`. Đăng nhập ở trang USER chỉ nhận tài khoản `customer`. Bảng `users` không có cột khóa tài khoản; nếu ADMIN cần khóa khách thì phải thêm cột và USER sẽ chặn đăng nhập theo cột đó.
+9. **Khách hàng:** khách đăng ký tạo tài khoản vai trò `customer`, hạng `new`. Chỉ tài khoản `customer` được dùng hồ sơ khách hàng. Bảng `users` không có cột khóa tài khoản; nếu ADMIN cần khóa khách thì phải thêm cột và USER sẽ chặn đăng nhập theo cột đó.
 
 ---
 
